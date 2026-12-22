@@ -118,3 +118,6 @@ starting the updated backend. Existing `/uploads/announcements/...` and
 `/uploads/match-screenshots/...` URLs are preserved, with legacy disk fallback. Images
 already lost from temporary disk storage must be uploaded again through the admin editor.
 Private clan screenshots are never served by this public route.
+
+
+New applicants start at `/join-clan`. After approving a clan request, filter for **Approved**, generate a private invite, and share it with the applicant. Reissuing an invite invalidates the prior link. The invite is single-use and requires the application email. After the applicant registers, approve the website account under **Account approvals**, then share `/login` with the member. Existing active accounts still use `/login`. Deploy the frontend and backend together and run `alembic upgrade head` for revision 0005.

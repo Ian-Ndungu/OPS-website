@@ -39,7 +39,7 @@ export default function JoinClan() {
         <Field label="Profile screenshot (PNG, JPEG, or WebP · up to 5 MB)"><input className="input" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required /><span className="mt-2 block text-sm text-ops-mute">Show your updated profile name, clan tag, and player ID. Only clan reviewers can view your screenshot and application.</span></Field>
         <label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" name="name_updated" value="true" required /><span>I have updated my in-game name to include the clan tag, and the screenshot shows the change.</span></label>
         <button className="btn-primary w-full !py-3" disabled={busy}>{busy ? 'Sending request…' : 'Request to join OPSKe'}</button>
-        <p className="text-sm text-ops-mute">Submitting a request does not create a website account. Membership is subject to admin approval.</p>
+        <p className="text-sm text-ops-mute">Submitting a request does not create a website account. If approved, an admin will send you a private invitation to create your website account.</p>
       </form>}
   </section>
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmtDate, kes } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
 import { Podium, Standings, TeamLogo } from '../components/Leaderboard'
+import AwaitingApproval from './AwaitingApproval'
 import SeatRing from '../components/SeatRing'
 import { HomeActivity, HomeCommunity } from '../components/HomeSections'
 
@@ -123,6 +124,8 @@ export function Home() {
 
 export function Login({ register = false }) {
   const { login } = useAuth()
+  const { hash } = useLocation()
+  const invite = new URLSearchParams(hash.slice(1)).get('invite')
   const nav = useNavigate()
   const [f, setF] = useState({ email: '', password: '', gamer_tag: '' })
   const [pending, setPending] = useState(false)
@@ -131,10 +134,13 @@ export function Login({ register = false }) {
   const [err, setErr] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = async (e) => {
-    e.preventDefault(); setErr(null); setBusy(true)
+    e.preventDefault()
+    if (busy) return
+    setErr(null); setBusy(true)
     try {
       if (register) {
-        await api.post('/api/auth/register', f)
+        await api.post('/api/auth/register', { ...f, invite_token: invite })
+        setF((current) => ({ ...current, password: '' }))
         setPending(true)
         return
       } else await login(f.email, f.password)
@@ -142,7 +148,8 @@ export function Login({ register = false }) {
     } catch (x) { setErr(x.message) }
     finally { setBusy(false) }
   }
-  if (pending && register) return <div role="status" className="tile mx-auto max-w-md space-y-4"><h1 className="font-display text-3xl font-bold">Account pending approval</h1><p>Your account has been created. An admin must approve it before you can log in.</p><Link className="btn-ghost" to="/login">Go to login</Link></div>
+  if (pending && register) return <AwaitingApproval username={f.gamer_tag} />
+  if (register && !invite) return <section className="card mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl font-bold">Join OPSKe first</h1><p className="text-ops-mute">Apply to join the clan. If approved, an admin will send you a private link to create your website account.</p><Link to="/join-clan" className="btn-primary">Apply to join the clan</Link></section>
   return (
     <form onSubmit={submit} className="mx-auto mt-6 max-w-md space-y-5 rounded-[32px] bg-ops-card p-5 sm:p-8">
       <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">{register ? 'Join OPS' : 'Welcome back'}</h1>
@@ -163,7 +170,7 @@ export function Login({ register = false }) {
         </div>
       </div>
       <button disabled={busy} className="btn-primary w-full !py-3">{register ? 'Create account' : 'Log in'}</button>
-      <p className="text-center text-sm text-ops-mute">{register ? <Link className="link" to="/login">Have an account? Log in</Link> : <Link className="link" to="/register">New to OPS? Create an account</Link>}</p>
+      <p className="text-center text-sm text-ops-mute">{register ? <Link className="link" to="/login">Have an account? Log in</Link> : <Link className="link" to="/join-clan">New to OPSKe? Apply to join</Link>}</p>
     </form>
   )
 }

@@ -31,7 +31,7 @@ export function MythicLanding() {
           <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-slate-300">{c.landing_description?.text || 'The Mythic Circle is a fixed-term savings program for verified OPS members. Everyone puts in the same amount each month, and everyone receives KSh 7,000 on the same day at the end.'}</p>
           {c.registration_announcement?.text && <p className="tone-ok mt-4 inline-block rounded-2xl px-4 py-2 text-sm font-semibold">{c.registration_announcement.text}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            {user ? <Link to="/dashboard/mythic-circle" className="btn-primary !px-6 !py-3 text-base">Apply or open my dashboard</Link> : <Link to="/login" className="btn-primary !px-6 !py-3 text-base">Log in to apply</Link>}
+            {user ? <Link to="/dashboard/mythic-circle" className="btn-primary !px-6 !py-3 text-base">Apply or open my dashboard</Link> : <Link to="/join-clan" className="btn-primary !px-6 !py-3 text-base">Join the clan first</Link>}
           </div>
         </div>
         <div className="rounded-[36px] bg-ops-card p-6 sm:p-8">

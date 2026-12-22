@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -83,3 +85,16 @@ def review(request_id: int, body: Review, user: User = Depends(reviewer), db: Se
     row.reviewed_by, row.reviewed_at = user.id, utcnow()
     db.commit()
     return {"id": row.id, "status": row.status}
+
+
+@router.post("/admin/requests/{request_id}/invite")
+def issue_invite(request_id: int, _: User = Depends(reviewer), db: Session = Depends(get_db)):
+    row = db.scalar(select(ClanRequest).where(ClanRequest.id == request_id).with_for_update())
+    if not row or row.status != "approved":
+        raise HTTPException(404, "Approved clan request not found")
+    if db.scalar(select(User.id).where(User.email == row.email)):
+        raise HTTPException(409, "This applicant already has a website account")
+    token = secrets.token_urlsafe(32)
+    row.invite_hash = hashlib.sha256(token.encode()).hexdigest()
+    db.commit()
+    return {"invite_token": token}

@@ -10,20 +10,37 @@ export class ApiError extends Error {
   }
 }
 
+async function readResponse(res) {
+  const text = await res.text()
+  let data = null
+  if (text.trim()) {
+    try { data = JSON.parse(text) } catch { /* Hosts can return plain text or HTML errors. */ }
+  }
+  if (res.status === 429 || /^too many requests\b/i.test(text.trim())) {
+    const retry = res.headers.get('Retry-After')
+    const seconds = retry && /^\d+$/.test(retry) ? Number(retry) : null
+    const wait = seconds ? `Please wait ${seconds} seconds before trying again.` : 'Please wait a few minutes before trying again.'
+    throw new ApiError(`Too many requests. ${wait}`, 429)
+  }
+  if (!res.ok) {
+    const detail = data?.detail
+    const message = Array.isArray(detail) ? detail.map((d) => d.msg).join('; ')
+      : typeof detail === 'string' ? detail : `Request failed (${res.status}). Please try again later.`
+    throw new ApiError(message, res.status)
+  }
+  if (text.trim() && data === null) {
+    throw new ApiError('The server returned an unexpected response. Please try again later.', res.status)
+  }
+  return data
+}
+
 async function request(method, path, body, isForm = false) {
   const headers = {}
   const t = getToken()
   if (t) headers.Authorization = `Bearer ${t}`
   if (body && !isForm) headers['Content-Type'] = 'application/json'
   const res = await fetch(path, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : undefined })
-  let data = null
-  try { data = await res.json() } catch { /* empty body */ }
-  if (!res.ok) {
-    const detail = data?.detail
-    const msg = Array.isArray(detail) ? detail.map((d) => d.msg).join('; ') : detail || `Request failed (${res.status})`
-    throw new ApiError(msg, res.status)
-  }
-  return data
+  return readResponse(res)
 }
 
 export const api = {
@@ -35,8 +52,10 @@ export const api = {
   async login(email, password) {
     const body = new URLSearchParams({ username: email, password })
     const res = await fetch('/api/auth/login', { method: 'POST', body })
-    const data = await res.json()
-    if (!res.ok) throw new ApiError(data.detail || 'Login failed', res.status)
+    const data = await readResponse(res)
+    if (typeof data?.access_token !== 'string' || !data.access_token) {
+      throw new ApiError('The server did not return a login token. Please try again later.', res.status)
+    }
     setToken(data.access_token)
   },
 }

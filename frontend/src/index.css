@@ -81,3 +81,18 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 /* the one orchestrated moment: seats fill once when a ring mounts */
 @keyframes seat-fill { from { stroke-dasharray: 0 1000; } }
 .seat-fill { animation: seat-fill 700ms cubic-bezier(.2,.7,.2,1) backwards; }
+
+
+.approval-grid {
+  background-image: radial-gradient(ellipse at 82% 35%, #ffbe5016, transparent 38%), linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: auto, 28px 28px, 28px 28px;
+  mask-image: linear-gradient(black, transparent 96%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .approval-enter { animation: approval-enter 420ms ease-out both; }
+  .approval-orbit { animation: approval-orbit 4s linear infinite; }
+  .approval-pulse { animation: approval-pulse 2.8s ease-out infinite; }
+}
+@keyframes approval-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes approval-orbit { to { transform: rotate(360deg); } }
+@keyframes approval-pulse { 0% { opacity: .65; transform: scale(.85); } 85%, 100% { opacity: 0; transform: scale(1.25); } }

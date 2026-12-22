@@ -67,11 +67,25 @@ def test_application_validation(client):
         assert response.status_code == expected
 
 
+def approved_invite(client, db, email):
+    admin = make_user(db, "invite-review@example.com", Role.clan_verifier.value)
+    rid = submit(client, email=email).json()["id"]
+    path = f"/api/clan/admin/requests/{rid}"
+    assert client.post(f"{path}/invite", headers=auth(admin)).status_code == 404
+    assert client.post(f"{path}/review", headers=auth(admin), json={"status": "approved"}).status_code == 200
+    assert client.post(f"{path}/invite").status_code == 401
+    return client.post(f"{path}/invite", headers=auth(admin)).json()["invite_token"]
+
+
 def test_account_pending_until_admin_approval(client, db):
     credentials = {"email": "new@example.com", "password": "password123", "gamer_tag": "Player"}
+    assert client.post("/api/auth/register", json=credentials).status_code == 403
+    credentials["invite_token"] = approved_invite(client, db, credentials["email"])
+    assert client.post("/api/auth/register", json={**credentials, "email": "other@example.com"}).status_code == 403
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 200 and registered.json()["status"] == "pending"
     assert "token" not in registered.json()
+    assert client.post("/api/auth/register", json=credentials).status_code == 403
     login = {"username": credentials["email"], "password": credentials["password"]}
     assert client.post("/api/auth/login", data=login).status_code == 403
     from sqlalchemy import select
@@ -96,7 +110,8 @@ def test_account_pending_until_admin_approval(client, db):
 
 
 def test_rejected_account_cannot_login(client, db):
-    client.post("/api/auth/register", json={"email": "reject@example.com", "password": "password123", "gamer_tag": "Player"})
+    token = approved_invite(client, db, "reject@example.com")
+    assert client.post("/api/auth/register", json={"email": "reject@example.com", "password": "password123", "gamer_tag": "Player", "invite_token": token}).status_code == 200
     reviewer = make_user(db, "reviewer@example.com", Role.clan_verifier.value)
     h = auth(reviewer)
     base = "/api/auth/admin/accounts"

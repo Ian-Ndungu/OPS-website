@@ -1,12 +1,15 @@
 """Minimal auth so the project runs standalone. When merging into the real OPS
 app, delete this router and make `security.current_user` use your own auth."""
+import hashlib
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from ..db import get_db
+from ..models.clan import ClanRequest
 from ..models.core import Role, User
 from ..security import require_roles
 from ..security import create_token, current_user, hash_password, verify_password
@@ -18,15 +21,26 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     gamer_tag: str = Field(min_length=2, max_length=64)
+    invite_token: str = Field(default="", max_length=128)
 
 
 @router.post("/register")
 def register(body: RegisterIn, db: Session = Depends(get_db)):
+    digest = hashlib.sha256(body.invite_token.encode()).hexdigest()
+    invite = db.scalar(select(ClanRequest).where(ClanRequest.invite_hash == digest,
+                                               ClanRequest.status == "approved").with_for_update())
+    if not invite or invite.email != body.email.lower():
+        raise HTTPException(403, "Use an invite from your approved clan application and the same email address.")
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(409, "Email already registered")
     u = User(email=body.email.lower(), hashed_password=hash_password(body.password), gamer_tag=body.gamer_tag, account_status="pending")
+    invite.invite_hash = None
     db.add(u)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Email already registered")
     return {"status": "pending", "message": "Account created. An admin must approve your account before you can log in."}
 
 

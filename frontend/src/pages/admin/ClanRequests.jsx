@@ -17,6 +17,25 @@ function Screenshot({ id }) {
   return <div><ErrorBox message={error} />{url ? <a href={url} target="_blank" rel="noreferrer"><img className="max-h-96 rounded-2xl object-contain" src={url} alt="Applicant’s updated game profile" /></a> : !error && <Spinner />}</div>
 }
 
+function Invite({ id }) {
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function issue() {
+    setBusy(true); setError('')
+    try {
+      const { invite_token } = await api.post(`/api/clan/admin/requests/${id}/invite`)
+      setLink(`${window.location.origin}/register#invite=${encodeURIComponent(invite_token)}`)
+    } catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+  return <div className="space-y-2">
+    <button type="button" className="btn-ghost" disabled={busy} onClick={issue}>{link ? 'Replace invite link' : 'Generate private invite'}</button>
+    <ErrorBox message={error} />
+    {link && <Field label="Send this link privately to the applicant. Replacing it invalidates the previous link."><input readOnly className="input" value={link} onFocus={(e) => e.target.select()} /></Field>}
+  </div>
+}
+
 function RequestCard({ row, reload }) {
   const [note, setNote] = useState('')
   const [show, setShow] = useState(false)
@@ -35,6 +54,7 @@ function RequestCard({ row, reload }) {
     <button className="btn-ghost" onClick={() => setShow(!show)}>{show ? 'Hide screenshot' : 'View profile screenshot'}</button>
     {show && <Screenshot id={row.id} />}
     <ErrorBox message={error} />
+    {row.status === 'approved' && <Invite id={row.id} />}
     {row.status === 'pending' ? <><Field label="Review note (internal)"><textarea className="input" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></Field><div className="flex flex-wrap gap-3"><button disabled={busy} className="btn-primary" onClick={() => review('approved')}>Approve</button><button disabled={busy} className="btn-ghost" onClick={() => review('rejected')}>Reject</button></div></> : <p className="text-sm text-ops-mute">Reviewed {fmtDate(row.reviewed_at)}{row.review_note && ` · ${row.review_note}`}</p>}
   </article>
 }

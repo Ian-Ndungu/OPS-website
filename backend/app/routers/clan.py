@@ -11,7 +11,7 @@ from ..db import get_db
 from ..models.clan import ClanRequest
 from ..models.core import Role, User, utcnow
 from ..security import require_roles
-from ..services.clan_invites import invite_site_origin, send_clan_invite
+from ..services.account_email import account_email_origin, send_clan_invite
 
 router = APIRouter(prefix="/api/clan", tags=["clan"])
 reviewer = require_roles(Role.clan_verifier)
@@ -117,14 +117,14 @@ def review(request_id: int, body: Review, user: User = Depends(reviewer), db: Se
     if body.status == "approved":
         if db.scalar(select(User.id).where(User.email == recipient)):
             invite_email = "existing_account"
-        elif origin := invite_site_origin():
+        elif origin := account_email_origin():
             invite_url = f"{origin}/register#invite={create_invite(row)}"
         else:
             invite_email = "not_configured"
 
     db.commit()
     if invite_url:
-        invite_email = "accepted" if send_clan_invite(request_id, recipient, invite_url) else "unconfirmed"
+        invite_email = "accepted" if send_clan_invite(recipient, invite_url) else "unconfirmed"
     return {"id": request_id, "status": body.status, "invite_email": invite_email}
 
 

@@ -206,6 +206,7 @@ export function Login({ register = false }) {
         </div>
         <form onSubmit={submit} className="space-y-5 border-t border-ops-line bg-ops-raised/60 px-5 py-7 sm:px-9 md:border-t-0 md:py-10" aria-label={register ? 'Create account' : 'Member login'} aria-busy={busy}>
           <ErrorBox message={err} />
+          {!register && state?.passwordReset && <p role="status" className="text-sm">Password updated. You can now log in.</p>}
           {register && <Field label="Gamer tag"><input className="input" required value={f.gamer_tag} onChange={set('gamer_tag')} autoComplete="nickname" /></Field>}
           <Field label="Email"><input className="input" type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></Field>
           <div>
@@ -221,6 +222,7 @@ export function Login({ register = false }) {
               </button>
             </div>
           </div>
+          {!register && <Link className="block text-right text-sm font-semibold text-ops-link hover:underline" to="/forgot-password">Forgot password?</Link>}
           <button disabled={busy} className="btn-primary w-full !py-3">{busy ? (register ? 'Creating account…' : 'Signing in…') : register ? 'Create account' : 'Log in'}</button>
           <p className="border-t border-ops-line pt-5 text-sm text-slate-300">{register ? <>Already have an account? <Link className="font-semibold text-ops-link hover:underline" to="/login">Log in</Link></> : <>New to OPS KE? <Link className="font-semibold text-ops-link hover:underline" to="/join-clan">Apply to join</Link></>}</p>
         </form>

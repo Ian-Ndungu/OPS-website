@@ -8,7 +8,7 @@ from ..config import settings
 logger = logging.getLogger(__name__)
 
 
-def invite_site_origin() -> str | None:
+def account_email_origin() -> str | None:
     if not all((settings.MAILJET_API_KEY, settings.MAILJET_API_SECRET,
                 settings.CLAN_INVITE_FROM_EMAIL)):
         return None
@@ -24,18 +24,24 @@ def invite_site_origin() -> str | None:
     return None
 
 
-def send_clan_invite(request_id: int, email: str, invite_url: str) -> bool:
+def send_clan_invite(email: str, invite_url: str) -> bool:
+    return send_account_email(
+        email,
+        "Your OPS KE clan application was approved",
+        "Welcome to OPS KE! Your clan application was approved.\n\n"
+        "Use your private link to create your website account and set your password:\n"
+        f"{invite_url}\n\n"
+        "Use the same email address you applied with. Once an admin activates your "
+        "website account, you can sign in with your new password. Keep this link private.",
+    )
+
+
+def send_account_email(email: str, subject: str, text: str) -> bool:
     message = {
         "From": {"Email": settings.CLAN_INVITE_FROM_EMAIL, "Name": "OPS KE"},
         "To": [{"Email": email}],
-        "Subject": "Your OPS KE clan application was approved",
-        "TextPart": (
-            "Welcome to OPS KE! Your clan application was approved.\n\n"
-            "Use your private link to create your website account and set your password:\n"
-            f"{invite_url}\n\n"
-            "Use the same email address you applied with. Once an admin activates your "
-            "website account, you can sign in with your new password. Keep this link private."
-        ),
+        "Subject": subject,
+        "TextPart": text,
         "TrackClicks": "disabled",
         "TrackOpens": "disabled",
     }
@@ -50,10 +56,9 @@ def send_clan_invite(request_id: int, email: str, invite_url: str) -> bool:
         if response.json()["Messages"][0]["Status"] == "success":
             return True
     except httpx.HTTPStatusError as error:
-        logger.warning("Mailjet returned HTTP %s for clan request %s",
-                       error.response.status_code, request_id)
+        logger.warning("Mailjet returned HTTP %s for an account email", error.response.status_code)
         return False
     except (httpx.RequestError, ValueError, KeyError, IndexError, TypeError):
         pass
-    logger.warning("Mailjet acceptance could not be confirmed for clan request %s", request_id)
+    logger.warning("Mailjet acceptance could not be confirmed for an account email")
     return False

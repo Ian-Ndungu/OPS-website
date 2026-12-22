@@ -144,12 +144,12 @@ def test_private_status_link_shows_only_intended_information(client, admins):
 def test_approval_emails_registration_invite(client, db, admins, monkeypatch, mailjet_status, expected):
     import httpx
 
-    from app.services import clan_invites
+    from app.services import account_email
 
-    monkeypatch.setattr(clan_invites.settings, "MAILJET_API_KEY", "test-key")
-    monkeypatch.setattr(clan_invites.settings, "MAILJET_API_SECRET", "test-secret")
-    monkeypatch.setattr(clan_invites.settings, "CLAN_INVITE_FROM_EMAIL", "admin@example.com")
-    monkeypatch.setattr(clan_invites.settings, "CLAN_INVITE_SITE_URL", "https://clan.example.com")
+    monkeypatch.setattr(account_email.settings, "MAILJET_API_KEY", "test-key")
+    monkeypatch.setattr(account_email.settings, "MAILJET_API_SECRET", "test-secret")
+    monkeypatch.setattr(account_email.settings, "CLAN_INVITE_FROM_EMAIL", "admin@example.com")
+    monkeypatch.setattr(account_email.settings, "CLAN_INVITE_SITE_URL", "https://clan.example.com")
 
     rid = submit(client).json()["id"]
     path = f"/api/clan/admin/requests/{rid}"
@@ -164,7 +164,7 @@ def test_approval_emails_registration_invite(client, db, admins, monkeypatch, ma
         return httpx.Response(mailjet_status, request=httpx.Request("POST", url),
                               json={"Messages": [{"Status": "success"}]})
 
-    monkeypatch.setattr(clan_invites.httpx, "post", fake_send)
+    monkeypatch.setattr(account_email.httpx, "post", fake_send)
     response = client.post(f"{path}/review", headers=headers, json={"status": "approved"})
     assert response.json() == {"id": rid, "status": "approved", "invite_email": expected}
     assert client.post(f"{path}/review", headers=headers, json={"status": "approved"}).status_code == 409
@@ -209,3 +209,38 @@ def test_admin_account_list_and_delete(client, db):
     member_headers = auth(member)
     assert client.delete(member_path, headers=headers).status_code == 204
     assert client.get("/api/auth/me", headers=member_headers).status_code == 401
+
+
+def test_password_reset(client, db, monkeypatch):
+    from app.routers import auth as auth_routes
+
+    user = make_user(db, "recover@example.com")
+    make_user(db, "pending@example.com", account_status="pending")
+    sent = []
+    monkeypatch.setattr(auth_routes, "account_email_origin", lambda: "https://clan.example.com")
+    monkeypatch.setattr(auth_routes, "send_account_email", lambda *args: sent.append(args))
+    now = 2_000_000
+    monkeypatch.setattr(auth_routes, "time", lambda: now)
+
+    def request(email):
+        return client.post("/api/auth/forgot-password", json={"email": email})
+
+    first = request(user.email)
+    assert first.status_code == 202
+    for address in ("missing@example.com", "pending@example.com", user.email):
+        assert request(address).json() == first.json()
+    assert len(sent) == 1 and sent[0][0] == user.email
+    expired = sent[0][2].split("#token=")[1].splitlines()[0]
+    now += auth_routes.RESET_LIFETIME
+    reset_path = "/api/auth/reset-password"
+    assert client.post(reset_path, json={"token": expired, "password": "replacement123"}).status_code == 400
+
+    assert request(user.email).status_code == 202
+    token = sent[-1][2].split("#token=")[1].splitlines()[0]
+    body = {"token": token, "password": "replacement123"}
+    assert client.post(reset_path, json=body).status_code == 204
+    assert client.post(reset_path, json=body).status_code == 400
+
+    login = "/api/auth/login"
+    assert client.post(login, data={"username": user.email, "password": "password123"}).status_code == 401
+    assert client.post(login, data={"username": user.email, "password": body["password"]}).status_code == 200

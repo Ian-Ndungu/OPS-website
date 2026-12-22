@@ -1,8 +1,10 @@
 """Minimal auth so the project runs standalone. When merging into the real OPS
 app, delete this router and make `security.current_user` use your own auth."""
 import hashlib
+import secrets
+from time import time
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
@@ -14,6 +16,7 @@ from ..models.clan import ClanRequest
 from ..models.core import Role, User
 from ..security import require_roles
 from ..security import create_token, current_user, hash_password, verify_password
+from ..services.account_email import account_email_origin, send_account_email
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -53,6 +56,59 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     if u.account_status != "active":
         raise HTTPException(403, "Your account is pending admin approval." if u.account_status == "pending" else "Your account has not been approved.")
     return {"access_token": create_token(u.id), "token_type": "bearer"}
+
+
+RESET_LIFETIME = 30 * 60
+RESET_COOLDOWN = 5 * 60
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+@router.post("/forgot-password", status_code=202)
+def forgot_password(body: ForgotPasswordIn, background: BackgroundTasks, db: Session = Depends(get_db)):
+    origin = account_email_origin()
+    if not origin:
+        raise HTTPException(503, "Password reset email is currently unavailable. Contact an OPS KE admin.")
+
+    user = db.scalar(select(User).where(User.email == body.email.lower(),
+                                         User.account_status == "active").with_for_update())
+    now = int(time())
+    if user and (user.password_reset_expires or 0) <= now + RESET_LIFETIME - RESET_COOLDOWN:
+        token = secrets.token_urlsafe(32)
+        user.password_reset_hash = hashlib.sha256(token.encode()).hexdigest()
+        user.password_reset_expires = now + RESET_LIFETIME
+        email = user.email
+        db.commit()
+        background.add_task(
+            send_account_email, email, "Reset your OPS KE password",
+            "Set a new OPS KE password using this private link:\n"
+            f"{origin}/reset-password#token={token}\n\n"
+            "This link expires in 30 minutes. If you did not request a password reset, "
+            "you can ignore this email.",
+        )
+    return {"message": "If an active account matches that email, we’ll send a password reset link."}
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    password: str = Field(min_length=8, max_length=72)
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
+    if len(body.password.encode("utf-8")) > 72:
+        raise HTTPException(422, "Use a password that fits within 72 bytes.")
+    digest = hashlib.sha256(body.token.encode()).hexdigest()
+    user = db.scalar(select(User).where(User.password_reset_hash == digest,
+                                        User.account_status == "active").with_for_update())
+    if not user or (user.password_reset_expires or 0) <= int(time()):
+        raise HTTPException(400, "This reset link is invalid or expired. Request a new one.")
+    user.hashed_password = hash_password(body.password)
+    user.password_reset_hash = None
+    user.password_reset_expires = None
+    db.commit()
 
 
 @router.get("/me")

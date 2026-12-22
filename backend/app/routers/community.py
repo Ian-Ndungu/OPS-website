@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from ..db import get_db
@@ -161,6 +161,8 @@ def roster(response: Response, _: User = Depends(require_roles(Role.clan_verifie
             continue
         seen.add(request.email)
         rows.append({
+            "application_id": request.id, "account_id": user.id if user else None,
+            "whatsapp_number": request.whatsapp_number, "discord_name": request.discord_name,
             "gamer_tag": request.gamer_tag, "player_id": request.player_id, "game": request.game,
             "clan_tag": request.clan_tag, "approved_at": request.reviewed_at,
             "account_status": user.account_status if user else "not_registered",
@@ -174,11 +176,63 @@ def roster(response: Response, _: User = Depends(require_roles(Role.clan_verifie
     for user in legacy:
         if user.email not in seen:
             rows.append({
+                "application_id": None, "account_id": user.id,
                 "gamer_tag": user.gamer_tag, "player_id": None, "game": None, "clan_tag": None,
                 "approved_at": None, "account_status": user.account_status,
                 "division": user.game_division, "role": user.role,
             })
     return sorted(rows, key=lambda row: row["gamer_tag"].casefold())
+
+
+class RosterEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    gamer_tag: str = Field(min_length=2, max_length=64)
+    division: str | None = Field(default=None, max_length=64)
+
+
+class ApplicationRosterEdit(RosterEdit):
+    player_id: str = Field(min_length=1, max_length=80)
+    game: str = Field(min_length=2, max_length=80)
+    clan_tag: str = Field(min_length=1, max_length=32)
+    whatsapp_number: Annotated[str, StringConstraints(pattern=r"^\+?[0-9]{7,15}$")] | None = None
+    discord_name: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.]{2,32}$")] | None = None
+
+
+@router.put("/admin/roster/applications/{application_id}", status_code=204)
+def edit_application_member(application_id: int, body: ApplicationRosterEdit,
+                            _: User = Depends(require_roles(Role.clan_verifier)), db: Session = Depends(get_db)):
+    application = db.scalar(select(ClanRequest).where(
+        ClanRequest.id == application_id, ClanRequest.status == "approved").with_for_update())
+    if not application:
+        raise HTTPException(404, "Approved clan member not found")
+    if body.discord_name and ".." in body.discord_name:
+        raise HTTPException(422, "Enter a valid Discord username.")
+    user = db.scalar(select(User).where(User.email == application.email).with_for_update())
+    if not user and body.division:
+        raise HTTPException(422, "A website account is required to assign a division.")
+    for field, value in body.model_dump(exclude={"division"}).items():
+        setattr(application, field, value)
+    if user:
+        user.gamer_tag = body.gamer_tag
+        if "division" in body.model_fields_set:
+            user.game_division = body.division or None
+    db.commit()
+
+
+@router.put("/admin/roster/accounts/{user_id}", status_code=204)
+def edit_roster_account(user_id: int, body: RosterEdit,
+                        _: User = Depends(require_roles(Role.clan_verifier)), db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.id == user_id, or_(User.is_verified_member.is_(True),
+        User.role.in_([Role.clan_verifier.value, Role.super_admin.value]))).with_for_update())
+    if not user:
+        raise HTTPException(404, "Clan roster account not found")
+    if db.scalar(select(ClanRequest.id).where(
+        ClanRequest.email == user.email, ClanRequest.status == "approved").limit(1)):
+        raise HTTPException(409, "This member has an approved application. Refresh the roster and edit that entry.")
+    user.gamer_tag = body.gamer_tag
+    user.game_division = body.division or None
+    db.commit()
 
 
 class ClipIn(BaseModel):

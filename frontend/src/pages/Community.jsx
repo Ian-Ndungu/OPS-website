@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api, label } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MemberLoginLink } from '../components/MemberAccess'
-import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
+import { Badge, Empty, ErrorBox, Field, Modal, Spinner, useAsync } from '../components/ui'
 
 const eat = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' })
 const localEat = (value) => new Date(new Date(value).getTime() + 10800000).toISOString().slice(0, 16)
@@ -60,9 +60,57 @@ export function ClanRoster() {
   return hasRole('clan_verifier') ? <LeaderRoster /> : <ErrorBox message="Only clan verifiers and super admins can view the clan roster." />
 }
 
+function EditRosterMember({ member, onClose, onSaved }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const fields = [['gamer_tag', 'Gamer tag', 64, true]]
+  if (member.application_id) fields.push(
+    ['player_id', 'CODM UID', 80, true],
+    ['game', 'Game', 80, true],
+    ['clan_tag', 'Clan tag', 32, true],
+    ['whatsapp_number', 'WhatsApp number', 24, false],
+    ['discord_name', 'Discord username', 33, false],
+  )
+  if (member.account_id) fields.push(['division', 'Division', 64, false])
+
+  async function save(event) {
+    event.preventDefault()
+    if (busy) return
+    const values = Object.fromEntries(Array.from(new FormData(event.currentTarget), ([key, value]) => [key, value.trim() || null]))
+    if (values.whatsapp_number) values.whatsapp_number = values.whatsapp_number.replace(/[ ()-]/g, '')
+    if (values.discord_name) values.discord_name = values.discord_name.toLowerCase().replace(/^@/, '')
+    const path = member.application_id ? `applications/${member.application_id}` : `accounts/${member.account_id}`
+    setBusy(true)
+    setError('')
+    try {
+      await api.put(`/api/community/admin/roster/${path}`, values)
+      onSaved()
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return <Modal title="Edit member information" onClose={() => { if (!busy) onClose() }}>
+    <form onSubmit={save} className="space-y-4" aria-busy={busy}>
+      <ErrorBox message={error} />
+      {fields.map(([key, title, max, required]) => <Field key={key} label={title}>
+        <input className="input" name={key} defaultValue={member[key] ?? ''} maxLength={max} required={required}
+          inputMode={key === 'whatsapp_number' ? 'tel' : undefined} disabled={busy} />
+      </Field>)}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+        <button className="btn-ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button>
+      </div>
+    </form>
+  </Modal>
+}
+
 function LeaderRoster() {
   const roster = useAsync(() => api.get('/api/community/admin/roster'))
   const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [notice, setNotice] = useState('')
   const [status, setStatus] = useState('')
   const members = roster.data || []
   const displayed = members.filter(p => (!status || p.account_status === status)
@@ -79,9 +127,16 @@ function LeaderRoster() {
       <Field label="Website account status"><select className="input" value={status} onChange={e => setStatus(e.target.value)}><option value="">All accounts</option>{['active', 'pending', 'not_registered', 'rejected'].map(s => <option key={s} value={s}>{accountLabel(s)}</option>)}</select></Field>
     </div>
     <ErrorBox message={roster.error} />
-    {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map((p, i) => <li className="card space-y-3" key={i}>
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+    {editing && <EditRosterMember member={editing} onClose={() => setEditing(null)} onSaved={() => {
+      setEditing(null)
+      setNotice('Member information saved.')
+      roster.reload()
+    }} />}
+    {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map(p => <li className="card space-y-3" key={p.application_id ? `app-${p.application_id}` : `account-${p.account_id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">{p.gamer_tag}</h2><Badge>{accountLabel(p.account_status)}</Badge></div>
       <dl className="grid grid-cols-2 gap-3 text-sm">{[['CODM UID', p.player_id], ['Game', p.game], ['Division', p.division], ['Clan tag', p.clan_tag], ['Website role', p.role && label(p.role)], ['Clan approved', p.approved_at && eat.format(new Date(p.approved_at)) + ' EAT']].map(([title, value]) => <div key={title}><dt className="text-ops-mute">{title}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl>
+      <button type="button" className="btn-ghost" onClick={() => { setNotice(''); setEditing(p) }}>Edit member</button>
     </li>)}</ul> : !roster.error && <Empty>{members.length ? 'No clan members match these filters.' : 'No approved or verified clan members yet.'}</Empty>}
     <Link className="link" to="/admin/clan-requests">Review clan applications</Link>
   </section>

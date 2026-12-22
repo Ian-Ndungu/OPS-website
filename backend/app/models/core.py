@@ -29,6 +29,8 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255))
     gamer_tag: Mapped[str] = mapped_column(String(64), index=True)
     account_status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    password_reset_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    password_reset_expires: Mapped[int | None] = mapped_column(Integer)
     phone: Mapped[str | None] = mapped_column(String(20))
     role: Mapped[str] = mapped_column(String(32), default=Role.member.value)
     is_verified_member: Mapped[bool] = mapped_column(Boolean, default=False)

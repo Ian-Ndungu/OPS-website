@@ -214,6 +214,22 @@ def test_clan_roster_is_private_and_includes_approved_applicants_without_account
     assert "contact" not in rows["OPSKe New"] and "email" not in rows["OPSKe New"]
 
 
+    edit = f"{path}/applications/{rows['OPSKe New']['application_id']}"
+    updated = {"gamer_tag": "OPSKe Updated", "player_id": "789", "game": "CODM",
+               "clan_tag": "OPSKe", "discord_name": "updated_player", "whatsapp_number": "+254712345678"}
+    headers = auth(admins["verifier"])
+    assert client.put(edit, json=updated).status_code == 401
+    assert client.put(edit, headers=auth(outsider), json=updated).status_code == 403
+    assert client.put(edit, headers=headers, json={**updated, "email": "new-email@example.com"}).status_code == 422
+    assert client.put(edit, headers=headers, json=updated).status_code == 204
+    assert client.put(f"{path}/accounts/{verified.id}", headers=headers,
+                      json={"gamer_tag": "Legacy player", "division": "BR"}).status_code == 204
+    refreshed = {row["gamer_tag"]: row for row in client.get(path, headers=headers).json()}
+    assert all(refreshed["OPSKe Updated"][key] == value for key, value in updated.items())
+    assert refreshed["OPSKe Updated"]["account_status"] == "not_registered"
+    assert refreshed["Legacy player"]["division"] == "BR"
+
+
 def test_featured_clip_requires_staff_and_public_read_is_safe(client, admins):
     path = "/api/community/admin/clip"
     body = {"url": "https://www.tiktok.com/@opskegamer/video/12345", "caption": "Winning the last round"}

@@ -17,6 +17,8 @@ class ClanRequest(Base):
     message: Mapped[str] = mapped_column(Text)
     screenshot: Mapped[bytes] = mapped_column(LargeBinary)
     screenshot_type: Mapped[str] = mapped_column(String(32))
+    status_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    public_note: Mapped[str | None] = mapped_column(Text)
     invite_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     review_note: Mapped[str] = mapped_column(Text, default="")

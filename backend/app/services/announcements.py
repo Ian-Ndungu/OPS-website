@@ -69,6 +69,9 @@ def create(db: Session, admin: User, data: dict) -> Announcement:
     check_target_permission(admin, target)
     a = Announcement(title=data["title"], slug=slugify(data["title"], db), category=data["category"],
                      summary=data["summary"], content_html=sanitize_html(data["content_html"]),
+                     scrim_at=data.get("scrim_at") if data["category"] == "Scrims" else None,
+                     scrim_mode=data.get("scrim_mode") if data["category"] == "Scrims" else None,
+                     scrim_signup_open=data.get("scrim_signup_open") if data["category"] == "Scrims" else None,
                      image_path=data.get("image_path"), pinned=data.get("pinned", False),
                      featured=data.get("featured", False), author_id=admin.id, target=target,
                      email_notify=data.get("email_notify", False))
@@ -93,6 +96,11 @@ def update(db: Session, admin: User, a: Announcement, data: dict) -> Announcemen
         if data["category"] not in CATEGORIES:
             raise AnnouncementError("Unknown category")
         a.category = data["category"]
+    for k in ("scrim_at", "scrim_mode", "scrim_signup_open"):
+        if a.category != "Scrims":
+            setattr(a, k, None)
+        elif k in data:
+            setattr(a, k, data[k])
     if data.get("content_html") is not None:
         a.content_html = sanitize_html(data["content_html"])
     audit(db, admin.id, "announcement.updated", "announcement", a.id)

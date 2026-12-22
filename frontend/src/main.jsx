@@ -13,6 +13,7 @@ import ResultsAdmin from './pages/admin/ResultsAdmin'
 import AnnouncementsAdmin from './pages/admin/AnnouncementsAdmin'
 import JoinClan from './pages/JoinClan'
 import ClanRules from './pages/ClanRules'
+import { ApplicationStatus, ClanRoster, CommunityAdmin, MyScrims, SeasonStandings } from './pages/Community'
 import ClanRequests from './pages/admin/ClanRequests'
 import AccountsAdmin from './pages/admin/AccountsAdmin'
 
@@ -26,6 +27,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Login register />} />
+            <Route path="/application-status" element={<ApplicationStatus />} />
+            <Route path="/roster" element={<ClanRoster />} />
+            <Route path="/season" element={<SeasonStandings />} />
+            <Route path="/my-scrims" element={<RequireAuth><MyScrims /></RequireAuth>} />
             <Route path="/join-clan" element={<JoinClan />} />
             <Route path="/clan-rules" element={<ClanRules />} />
             <Route path="/mythic-circle" element={<MythicLanding />} />
@@ -42,6 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/mythic-circle/contributions" element={<Contributions />} />
             <Route path="/admin/mythic-circle/payouts" element={<Payouts />} />
             <Route path="/admin/results" element={<ResultsAdmin />} />
+            <Route path="/admin/community" element={<CommunityAdmin />} />
             <Route path="/admin/clan-requests" element={<ClanRequests />} />
             <Route path="/admin/accounts" element={<AccountsAdmin />} />
             <Route path="/admin/announcements" element={<AnnouncementsAdmin />} />

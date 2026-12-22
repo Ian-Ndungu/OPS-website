@@ -4,6 +4,7 @@ import { api, fmtDate, kes } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
 import { Podium, Standings, TeamLogo } from '../components/Leaderboard'
+import { FeaturedHighlight, ScrimSignup } from './Community'
 import AwaitingApproval from './AwaitingApproval'
 import SeatRing from '../components/SeatRing'
 import { HomeActivity, HomeCommunity } from '../components/HomeSections'
@@ -54,46 +55,60 @@ function LatestResult({ t }) {
   )
 }
 
+const eatDate = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'full', timeStyle: 'short' })
+
+function ScheduledScrim({ post }) {
+  const { at, mode, signup_open: open } = post.scrim
+  const signup = useAsync(() => api.get(`/api/community/scrims/${post.id}`), [post.id])
+  const canEnter = signup.data ? signup.data.open && signup.data.available > 0 : open
+  return <article className="grid overflow-hidden rounded-[28px] border border-ops-line bg-ops-card md:grid-cols-[1.3fr_1fr]">
+    <div className="space-y-4 p-6 sm:p-8">
+      <span className={`badge ${canEnter === true ? 'tone-ok' : 'tone-info'}`}>{signup.data?.available === 0 ? 'Slots filled' : canEnter === true ? 'Sign-ups open' : canEnter === false ? 'Sign-ups closed' : 'See announcement for sign-ups'}</span>
+      <h3 className="font-display text-2xl font-bold text-white">{post.title}</h3>
+      <time className="block font-semibold text-ops-link" dateTime={at}>{eatDate.format(new Date(at))} EAT</time>
+      {mode && <p className="text-sm font-semibold">{mode}</p>}
+      <p className="text-sm leading-relaxed text-ops-mute">{post.summary}</p>
+      {signup.data && <p className="text-sm text-ops-mute">{signup.data.available} available squad slots · Deadline {eatDate.format(new Date(signup.data.deadline))} EAT</p>}
+      <Link className="btn-primary" to={`/announcements/${post.slug}`}>{canEnter === true ? 'View sign-up details' : 'Read scrim announcement'}</Link>
+    </div>
+    {post.image && <img src={post.image} alt="" className="h-56 w-full bg-ops-raised object-contain md:h-full md:max-h-96" />}
+  </article>
+}
+
 export function Home() {
   const news = useAsync(() => api.get('/api/announcements/latest?limit=4'))
-  const results = useAsync(() => api.get('/api/results'))
+  const results = useAsync(() => api.get('/api/results?status=completed'))
+  const next = useAsync(() => api.get('/api/announcements/next-scrim'))
   const plans = useAsync(() => api.get('/api/mythic/plans'))
   const plan = plans.data?.plans?.[0]
   const [lead, ...rest] = news.data || []
   return (
     <div className="space-y-16">
-      <section className="grid items-center gap-10 pt-4 lg:grid-cols-[1.15fr_.85fr]">
-        <div>
-          <h1 className="max-w-[16ch] text-balance font-display text-4xl font-extrabold leading-[0.98] text-white sm:text-6xl lg:text-7xl">
-            Play together. Rise together.
-          </h1>
-          <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-slate-300">
-            Your home for OPSKe tournament results, clan news, and shared goals. Follow the action and build your savings with Mythic Circle, our fixed-term savings program for verified clan members.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/join-clan" className="btn-primary !px-6 !py-3 text-base">Join OPSKe</Link>
-            <Link to="/results" className="btn-ghost !px-6 !py-3 text-base">See latest results</Link>
-            <Link to="/mythic-circle" className="btn-ghost !px-6 !py-3 text-base">How Mythic Circle works</Link>
+      <section className="home-arena relative isolate overflow-hidden rounded-[30px] border border-[#31484b] bg-[#0a171a] px-6 py-12 text-[#edf5f4] sm:px-12 sm:py-16" aria-labelledby="home-heading">
+        <svg className="pointer-events-none absolute -right-20 top-1/2 -z-10 w-[34rem] max-w-none -translate-y-1/2 text-[#ffc46a] opacity-15 sm:right-0" viewBox="0 0 480 480" fill="none" aria-hidden="true"><path d="M240 25 455 160v160L240 455 25 320V160L240 25Z M240 65 415 175v130L240 415 65 305V175L240 65Z M240 110 370 190v100l-130 80-130-80V190l130-80Z" stroke="currentColor"/><circle cx="240" cy="240" r="67" stroke="currentColor" strokeDasharray="5 8"/><path d="M240 152v176m-88-88h176" stroke="currentColor"/></svg>
+        <div className="max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-[.24em] text-[#ffc46a]">OPS KE / Call of Duty: Mobile</p>
+          <h1 id="home-heading" className="mt-4 text-balance font-display text-4xl font-extrabold leading-[.99] sm:text-6xl lg:text-7xl">Play together.<br />Rise together.</h1>
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-[#bacacc] sm:text-lg">Find your squad, compete in clan scrims, and follow official tournament results from OPS KE.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link to="/join-clan" className="btn-primary !px-6 !py-3 text-base">Join clan</Link>
+            <Link to="/results" className="btn-ghost !bg-[#203336] !px-6 !py-3 !text-[#edf5f4] text-base">View results</Link>
           </div>
+          <p className="mt-5 text-sm text-[#bacacc]">Apply to join → Get an invite if approved → Create your account. <Link to="/clan-rules" className="font-semibold text-[#ffc46a] underline underline-offset-4">Read the clan rules</Link></p>
         </div>
-        {results.loading ? <Spinner /> : <LatestResult t={results.data?.[0]} />}
       </section>
-
-      <section className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-[32px] bg-ops-card p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-bold text-white">Mythic Circle</h2>
-          {plan ? (
-            <>
-              <div className="my-4"><SeatRing seats={plan.members} filled={plan.members - Math.min(plan.available_slots, plan.members)} open={Math.min(plan.available_slots, plan.members)} size={210}>
-                <div className="num font-display text-3xl sm:text-5xl font-extrabold text-white">{Math.min(plan.available_slots, plan.members)}</div>
-                <div className="text-sm text-ops-mute">seats open</div>
-              </SeatRing></div>
-              <p className="text-sm text-slate-300">{plan.members} players put in {kes(plan.monthly_kes)} a month for {plan.months} months. Everyone is paid {kes(plan.expected_payout_kes)} together at the end.</p>
-              <Link to="/mythic-circle" className="btn-primary mt-5">Explore the circle</Link>
-            </>
-          ) : <Spinner />}
-        </div>
-        <div className="space-y-4 lg:col-span-2">
+      <section className="space-y-5" aria-labelledby="next-scrim-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-xs uppercase tracking-[.2em] text-ops-link">Match desk</p><h2 id="next-scrim-heading" className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">Next scrim</h2></div><Link className="btn-ghost" to="/announcements?category=Scrims">All scrim updates</Link></div>
+        {next.loading ? <Spinner /> : next.data?.scrim ? <ScheduledScrim post={next.data} /> : <div className="space-y-4">
+          <p className="text-sm text-ops-mute">{next.error ? 'The scrim schedule is unavailable right now.' : 'No upcoming scrim has been confirmed yet.'}</p>
+          {results.loading ? <Spinner /> : results.error ? <ErrorBox message={results.error} /> : <LatestResult t={results.data?.[0]} />}
+        </div>}
+      </section>
+      <FeaturedHighlight />
+      <HomeActivity />
+      <div className="flex flex-wrap gap-3"><Link className="btn-ghost" to="/roster">Clan roster</Link><Link className="btn-ghost" to="/season">Season standings & MVPs</Link></div>
+      <section aria-label="Latest clan news">
+        <div className="space-y-4">
           <div className="flex items-end justify-between">
             <h2 className="font-display text-2xl font-bold text-white">Latest from the clan</h2>
             <Link to="/announcements" className="text-sm font-semibold text-ops-link">All announcements</Link>
@@ -116,7 +131,21 @@ export function Home() {
           )}
         </div>
       </section>
-      <HomeActivity />
+      <section aria-label="Member services">
+        <div className="rounded-[32px] bg-ops-card p-6 sm:p-8">
+          <h2 className="font-display text-2xl font-bold text-white">Mythic Circle</h2>
+          {plan ? (
+            <>
+              <div className="my-4"><SeatRing seats={plan.members} filled={plan.members - Math.min(plan.available_slots, plan.members)} open={Math.min(plan.available_slots, plan.members)} size={210}>
+                <div className="num font-display text-3xl sm:text-5xl font-extrabold text-white">{Math.min(plan.available_slots, plan.members)}</div>
+                <div className="text-sm text-ops-mute">seats open</div>
+              </SeatRing></div>
+              <p className="text-sm text-slate-300">{plan.members} players put in {kes(plan.monthly_kes)} a month for {plan.months} months. Everyone is paid {kes(plan.expected_payout_kes)} together at the end.</p>
+              <Link to="/mythic-circle" className="btn-primary mt-5">Explore the circle</Link>
+            </>
+          ) : plans.loading ? <Spinner /> : <Link to="/mythic-circle" className="btn-ghost mt-4">Explore the circle</Link>}
+        </div>
+      </section>
       <HomeCommunity />
     </div>
   )
@@ -313,7 +342,9 @@ export function AnnouncementDetail() {
       <div className="mt-6 flex flex-wrap gap-2"><CategoryChip c={a.category} />{a.pinned && <span className="badge tone-warn">Pinned</span>}</div>
       <h1 className="mt-3 font-display text-3xl sm:text-5xl font-extrabold leading-tight text-white">{a.title}</h1>
       <p className="mt-2 text-sm text-ops-mute">{fmtDate(a.published_at)}{a.author ? ` by ${a.author}` : ''}</p>
+      {a.category === 'Scrims' && <ScrimSignup key={a.id} id={a.id} />}
       {/* Server-sanitised HTML (bleach allow-list) */}
+      {a.scrim && <p className="mt-4 text-sm text-ops-link"><time dateTime={a.scrim.at}>{eatDate.format(new Date(a.scrim.at))} EAT</time>{a.scrim.mode && ` · ${a.scrim.mode}`}</p>}
       <div className="prose-ops mt-6" dangerouslySetInnerHTML={{ __html: a.content_html }} />
     </article>
   )

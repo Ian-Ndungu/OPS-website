@@ -43,10 +43,11 @@ async def apply(gamer_tag: str = Form(..., min_length=2, max_length=64),
         mime = "image/webp"
     else:
         raise HTTPException(422, "Upload a PNG, JPEG, or WebP screenshot.")
-    row = ClanRequest(**fields, screenshot=data, screenshot_type=mime)
+    token = secrets.token_urlsafe(32)
+    row = ClanRequest(**fields, screenshot=data, screenshot_type=mime, status_hash=hashlib.sha256(token.encode()).hexdigest())
     db.add(row)
     db.commit()
-    return {"id": row.id, "status": row.status}
+    return {"id": row.id, "status": row.status, "status_token": token}
 
 
 @router.get("/admin/requests")
@@ -69,8 +70,23 @@ def image(request_id: int, _: User = Depends(reviewer), db: Session = Depends(ge
                     headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
+class StatusLookup(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+
+
+@router.post("/application-status")
+def lookup(body: StatusLookup, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    row = db.scalar(select(ClanRequest).where(
+        ClanRequest.status_hash == hashlib.sha256(body.token.encode()).hexdigest()))
+    if not row:
+        raise HTTPException(404, "Application link not found")
+    return {"id": row.id, "status": row.status, "public_note": row.public_note}
+
+
 class Review(BaseModel):
-    status: Literal["approved", "rejected"]
+    status: Literal["approved", "rejected", "needs_information"]
+    public_note: str = Field(default="", max_length=1000)
     note: str = Field(default="", max_length=2000)
 
 
@@ -79,8 +95,11 @@ def review(request_id: int, body: Review, user: User = Depends(reviewer), db: Se
     row = db.scalar(select(ClanRequest).where(ClanRequest.id == request_id).with_for_update())
     if not row:
         raise HTTPException(404, "Request not found")
-    if row.status != "pending":
+    if row.status not in {"pending", "needs_information"}:
         raise HTTPException(409, "This request has already been reviewed")
+    if body.status == "needs_information" and not body.public_note.strip():
+        raise HTTPException(422, "Tell the applicant what information is needed")
+    row.public_note = body.public_note.strip() or None if body.status == "needs_information" else None
     row.status, row.review_note = body.status, body.note.strip()
     row.reviewed_by, row.reviewed_at = user.id, utcnow()
     db.commit()

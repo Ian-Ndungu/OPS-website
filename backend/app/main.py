@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401
 from .config import settings
 from .db import SessionLocal
-from .routers import announcements, auth, clan, media, mythic, results
+from .routers import announcements, auth, clan, community, media, mythic, results
 from .services import announcements as ann_svc
 from .services import mythic as mythic_svc
 
@@ -49,7 +49,7 @@ for sub in ("announcements", "match-screenshots"):
     os.makedirs(os.path.join(settings.UPLOAD_DIR, sub), exist_ok=True)
     # Public media routes read durable database uploads, with legacy disk fallback.
 
-for r in (auth.router, clan.router, media.router, mythic.router, results.router, announcements.router):
+for r in (auth.router, clan.router, community.router, media.router, mythic.router, results.router, announcements.router):
     app.include_router(r)
 
 

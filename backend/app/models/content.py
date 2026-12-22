@@ -76,6 +76,10 @@ class ResultRevision(Base):
 
 # ------------------------------------------------------- announcements
 class Announcement(Base):
+    scrim_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scrim_mode: Mapped[str | None] = mapped_column(String(80))
+    scrim_signup_open: Mapped[bool | None] = mapped_column(Boolean)
+
     __tablename__ = "announcements"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))

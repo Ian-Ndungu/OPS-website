@@ -4,7 +4,8 @@ import { useAuth } from '../../lib/auth'
 import { Badge, ErrorBox, Field, Modal, Spinner, Table, useAction, useAsync, useToast } from '../../components/ui'
 import RichTextEditor from '../../components/RichTextEditor'
 
-const blank = () => ({ title: '', category: 'General', summary: '', content_html: '', image_path: null, pinned: false, featured: false, email_notify: false, target: { audience: 'everyone', divisions: [], cohort_ids: [] } })
+const eatInput = (value) => value ? new Date(new Date(value).getTime() + 3 * 3600000).toISOString().slice(0, 16) : ''
+const blank = () => ({ scrim_at: '', scrim_mode: '', scrim_signup_open: '',  title: '', category: 'General', summary: '', content_html: '', image_path: null, pinned: false, featured: false, email_notify: false, target: { audience: 'everyone', divisions: [], cohort_ids: [] } })
 
 export default function AnnouncementsAdmin() {
   const [status, setStatus] = useState('')
@@ -19,8 +20,8 @@ export default function AnnouncementsAdmin() {
   const [uploading, setUploading] = useState(false)
   const finance = hasRole('finance_admin')
 
-  const edit = (a) => setForm({ id: a.id, title: a.title, category: a.category, summary: a.summary, content_html: a.content_html, image_path: a.image_path ?? undefined, pinned: a.pinned, featured: a.featured, email_notify: false, target: a.target || blank().target })
-  const payload = () => ({ ...form, target: { audience: form.target.audience, divisions: form.target.divisions, cohort_ids: form.target.cohort_ids } })
+  const edit = (a) => setForm({ ...blank(), scrim_at: eatInput(a.scrim?.at), scrim_mode: a.scrim?.mode || '', scrim_signup_open: a.scrim?.signup_open == null ? '' : String(a.scrim.signup_open), id: a.id, title: a.title, category: a.category, summary: a.summary, content_html: a.content_html, image_path: a.image_path ?? undefined, pinned: a.pinned, featured: a.featured, email_notify: false, target: a.target || blank().target })
+  const payload = () => ({ ...form, scrim_at: form.scrim_at ? `${form.scrim_at}:00+03:00` : null, scrim_mode: form.scrim_mode.trim() || null, scrim_signup_open: form.scrim_signup_open ? form.scrim_signup_open === 'true' : null, target: { audience: form.target.audience, divisions: form.target.divisions, cohort_ids: form.target.cohort_ids } })
   const save = async (publish) => {
     if (uploading) return
     await act(async () => {
@@ -79,6 +80,15 @@ export default function AnnouncementsAdmin() {
               <Field label="Category"><select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{cats.data?.map((c) => <option key={c}>{c}</option>)}</select></Field>
               <Field label="Featured image (up to 5 MB)"><input disabled={uploading} className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files[0] && upload(e.target.files[0]).catch((x) => toast(x.message, true))} /></Field>
             </div>
+            {form.category === 'Scrims' && <fieldset className="rounded-2xl border border-ops-line p-4">
+              <legend className="px-2 text-sm font-semibold">Scrim schedule</legend>
+              <p className="mb-3 text-sm text-ops-mute">A future start time on a public, published post makes it eligible for the homepage.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Scrim start (Nairobi time / EAT)"><input className="input" type="datetime-local" value={form.scrim_at} onChange={(event) => setForm({ ...form, scrim_at: event.target.value })} /></Field>
+                <Field label="Game / mode"><input className="input" maxLength={80} placeholder="e.g. CODM · Battle Royale" value={form.scrim_mode} onChange={(event) => setForm({ ...form, scrim_mode: event.target.value })} /></Field>
+                <Field label="Sign-up status"><select className="input" value={form.scrim_signup_open} onChange={(event) => setForm({ ...form, scrim_signup_open: event.target.value })}><option value="">See announcement</option><option value="true">Open</option><option value="false">Closed</option></select></Field>
+              </div>
+            </fieldset>}
             {uploading && <p role="status" className="text-sm text-ops-mute">Uploading image… Wait before saving.</p>}
             {form.image_path && <img src={`/uploads/${form.image_path}`} alt="Featured image preview" className="max-h-64 w-full rounded-2xl object-contain" />}
             <Field label="Short description (max 400)"><textarea className="input" rows={2} maxLength={400} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></Field>

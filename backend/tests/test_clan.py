@@ -118,3 +118,17 @@ def test_rejected_account_cannot_login(client, db):
     uid = client.get(base, headers=h).json()[0]["id"]
     assert client.post(f"{base}/{uid}/review", json={"approved": False}, headers=h).status_code == 200
     assert client.post("/api/auth/login", data={"username": "reject@example.com", "password": "password123"}).status_code == 403
+
+
+def test_private_status_link_shows_only_intended_information(client, admins):
+    submitted = submit(client).json()
+    lookup = "/api/clan/application-status"
+    proof = {"token": submitted["status_token"]}
+    assert client.post(lookup, json={"token": "z" * 43}).status_code == 404
+    assert client.post(lookup, json=proof).json() == {"id": submitted["id"], "status": "pending", "public_note": None}
+    review = f"/api/clan/admin/requests/{submitted['id']}/review"
+    status = {"status": "needs_information", "note": "Internal reviewer note", "public_note": "Please provide a clearer screenshot."}
+    assert client.post(review, headers=auth(admins["verifier"]), json=status).status_code == 200
+    result = client.post(lookup, json=proof)
+    assert result.headers["cache-control"] == "no-store"
+    assert result.json() == {"id": submitted["id"], "status": "needs_information", "public_note": status["public_note"]}

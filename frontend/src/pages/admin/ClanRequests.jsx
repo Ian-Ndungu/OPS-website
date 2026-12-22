@@ -38,12 +38,13 @@ function Invite({ id }) {
 
 function RequestCard({ row, reload }) {
   const [note, setNote] = useState('')
+  const [publicNote, setPublicNote] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const review = async (status) => {
     setBusy(true); setError('')
-    try { await api.post(`/api/clan/admin/requests/${row.id}/review`, { status, note }); reload() }
+    try { await api.post(`/api/clan/admin/requests/${row.id}/review`, { status, note, public_note: publicNote }); reload() }
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -55,7 +56,7 @@ function RequestCard({ row, reload }) {
     {show && <Screenshot id={row.id} />}
     <ErrorBox message={error} />
     {row.status === 'approved' && <Invite id={row.id} />}
-    {row.status === 'pending' ? <><Field label="Review note (internal)"><textarea className="input" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></Field><div className="flex flex-wrap gap-3"><button disabled={busy} className="btn-primary" onClick={() => review('approved')}>Approve</button><button disabled={busy} className="btn-ghost" onClick={() => review('rejected')}>Reject</button></div></> : <p className="text-sm text-ops-mute">Reviewed {fmtDate(row.reviewed_at)}{row.review_note && ` · ${row.review_note}`}</p>}
+    {['pending', 'needs_information'].includes(row.status) ? <><Field label="Review note (internal)"><textarea className="input" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></Field><div className="flex flex-wrap gap-3"><button disabled={busy} className="btn-primary" onClick={() => review('approved')}>Approve</button><button disabled={busy} className="btn-ghost" onClick={() => review('rejected')}>Reject</button><button disabled={busy || !publicNote.trim()} className="btn-ghost" onClick={() => review('needs_information')}>Request more information</button></div><Field label="Information request (visible to applicant)"><textarea className="input" maxLength={1000} value={publicNote} onChange={e => setPublicNote(e.target.value)} /></Field></> : <p className="text-sm text-ops-mute">Reviewed {fmtDate(row.reviewed_at)}{row.review_note && ` · ${row.review_note}`}</p>}
   </article>
 }
 
@@ -63,7 +64,7 @@ export default function ClanRequests() {
   const [status, setStatus] = useState('pending')
   const data = useAsync(() => api.get(`/api/clan/admin/requests?status=${status}`), [status])
   return <div className="space-y-6"><h1 className="font-display text-3xl sm:text-4xl font-extrabold">Clan join requests</h1><p className="text-ops-mute">Review public applications and confirm the updated name and clan tag in each screenshot. Approval records clan admission; website accounts are reviewed separately.</p>
-    <Field label="Filter requests"><select className="input max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>{['pending', 'approved', 'rejected', 'all'].map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
+    <Field label="Filter requests"><select className="input max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>{['pending', 'needs_information', 'approved', 'rejected', 'all'].map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
     <ErrorBox message={data.error} />{data.loading ? <Spinner /> : data.data?.length ? data.data.map((row) => <RequestCard key={row.id} row={row} reload={data.reload} />) : !data.error && <Empty>No {status === 'all' ? '' : status} requests.</Empty>}
   </div>
 }

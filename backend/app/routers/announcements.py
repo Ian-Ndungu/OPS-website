@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -30,6 +30,9 @@ def card(a: Announcement, author: str | None = None, full: bool = False) -> dict
     d = {"id": a.id, "slug": a.slug, "title": a.title, "category": a.category, "summary": a.summary,
          "image": f"/uploads/{a.image_path}" if a.image_path else None, "pinned": a.pinned,
          "featured": a.featured, "published_at": a.published_at, "author": author}
+    if a.category == "Scrims" and a.scrim_at:
+        at = a.scrim_at if a.scrim_at.tzinfo else a.scrim_at.replace(tzinfo=timezone.utc)
+        d["scrim"] = {"at": at, "mode": a.scrim_mode, "signup_open": a.scrim_signup_open}
     if full:
         d["content_html"] = a.content_html
     return d
@@ -68,6 +71,14 @@ def categories():
     return svc.CATEGORIES
 
 
+@router.get("/announcements/next-scrim")
+def next_scrim(db: Session = Depends(get_db)):
+    row = db.scalar(svc.visible_query(None, db).where(
+        Announcement.category == "Scrims", Announcement.scrim_at > datetime.now(timezone.utc),
+    ).order_by(Announcement.scrim_at, Announcement.id).limit(1))
+    return card(row) if row else None
+
+
 @router.get("/announcements/{slug}")
 def detail(slug: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
     a = db.scalar(svc.visible_query(user, db).where(Announcement.slug == slug))
@@ -101,7 +112,18 @@ class TargetIn(BaseModel):
     cohort_ids: list[int] = []
 
 
-class AnnouncementIn(BaseModel):
+class ScrimFields(BaseModel):
+    scrim_at: AwareDatetime | None = None
+    scrim_mode: str | None = Field(default=None, max_length=80)
+    scrim_signup_open: bool | None = None
+
+    @field_validator("scrim_at")
+    @classmethod
+    def normalize_scrim_time(cls, value):
+        return value.astimezone(timezone.utc) if value else None
+
+
+class AnnouncementIn(ScrimFields):
     title: str = Field(min_length=3, max_length=200)
     category: str
     summary: str = Field(min_length=3, max_length=400)
@@ -113,7 +135,7 @@ class AnnouncementIn(BaseModel):
     target: TargetIn = TargetIn()
 
 
-class AnnouncementPatch(BaseModel):
+class AnnouncementPatch(ScrimFields):
     title: str | None = None
     category: str | None = None
     summary: str | None = None

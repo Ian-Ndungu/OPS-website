@@ -114,3 +114,83 @@ def test_announcement_flow_over_http(client, db):
     # members cannot publish
     m = make_user(db, "plain@x.com")
     assert client.post(f"/api/admin/announcements/{aid}/publish", json={}, headers=auth(m)).status_code == 403
+
+
+
+def test_next_scrim_uses_only_future_public_published_announcements(client, admins):
+    from datetime import datetime, timedelta, timezone
+
+    endpoint = "/api/announcements/next-scrim"
+    headers = auth(admins["content"])
+    now = datetime.now(timezone(timedelta(hours=3)))
+    assert client.get(endpoint).json() is None
+
+    def post(title, at, *, audience="everyone", publish=True):
+        response = client.post("/api/admin/announcements", headers=headers, json={
+            "title": title, "category": "Scrims", "summary": "Squad registration details",
+            "content_html": "<p>Read the scrim details.</p>", "target": {"audience": audience},
+            "scrim_at": at.isoformat() if at else None,
+            "scrim_mode": "CODM · Battle Royale", "scrim_signup_open": False,
+        })
+        assert response.status_code == 200
+        if publish:
+            assert client.post(f"/api/admin/announcements/{response.json()['id']}/publish", headers=headers).status_code == 200
+        return response.json()
+
+    post("Old scrim", now - timedelta(days=1))
+    post("Undated scrim", None)
+    post("Private scrim", now + timedelta(days=1), audience="verified")
+    post("Draft scrim", now + timedelta(days=1), publish=False)
+    later = post("Later scrim", now + timedelta(days=4))
+    first = post("Next scrim", now + timedelta(days=2))
+    result = client.get(endpoint).json()
+    assert result["id"] == first["id"]
+    assert result["scrim"]["signup_open"] is False
+    assert datetime.fromisoformat(result["scrim"]["at"]) == now + timedelta(days=2)
+    assert client.patch(f"/api/admin/announcements/{first['id']}", headers=headers,
+                        json={"scrim_at": None}).status_code == 200
+    assert client.get(endpoint).json()["id"] == later["id"]
+
+
+def test_scrim_capacity_and_roster_opt_in(client, admins, db):
+    from datetime import datetime, timedelta, timezone
+    header = auth(admins["content"])
+    now = datetime.now(timezone.utc)
+    a = client.post("/api/admin/announcements", headers=header, json={
+        "title": "Squad scrim", "category": "Scrims", "summary": "Register a squad",
+        "content_html": "", "scrim_at": (now + timedelta(days=2)).isoformat(), "scrim_signup_open": True,
+    }).json()["id"]
+    assert client.post(f"/api/admin/announcements/{a}/publish", headers=header).status_code == 200
+    settings = f"/api/community/admin/scrims/{a}"
+    assert client.put(settings, headers=header, json={"deadline": (now + timedelta(days=1)).isoformat(), "capacity": 1}).status_code == 200
+    first = make_user(db, "first@example.com", is_verified_member=True)
+    second = make_user(db, "second@example.com", is_verified_member=True)
+    outsider = make_user(db, "outsider@example.com")
+    entry_url = f"/api/community/scrims/{a}/entries"
+    body = {"squad": "Alpha", "gamer_tags": "One\nTwo"}
+    assert client.post(entry_url, headers=auth(outsider), json=body).status_code == 403
+    for member in (first, second):
+        assert client.post(entry_url, headers=auth(member), json=body).status_code == 201
+    assert client.post(entry_url, headers=auth(first), json=body).status_code == 409
+    admin_url = settings + "/entries"
+    one, two = client.get(admin_url, headers=header).json()
+    assert client.patch(f"{admin_url}/{one['id']}", headers=header, json={"status": "confirmed"}).status_code == 200
+    assert client.patch(f"{admin_url}/{two['id']}", headers=header, json={"status": "confirmed"}).status_code == 409
+    assert client.get(f"/api/community/scrims/{a}").json()["available"] == 0
+    assert client.get("/api/community/scrims/my-entries", headers=auth(first)).json()[0]["status"] == "confirmed"
+    assert client.get("/api/community/scrims/my-entries", headers=auth(second)).json()[0]["status"] == "pending"
+    path = "/api/community/roster"
+    profile = {"squad": "Alpha", "mode": "BR", "captain": True}
+    assert client.put(path + "/me", headers=auth(first), json=profile).status_code == 200
+    assert client.get(path).json() == []
+    assert client.put(path + "/me", headers=auth(first), json={**profile, "public": True}).status_code == 200
+    assert client.get(path).json() == [{**profile, "gamer_tag": first.gamer_tag}]
+
+
+def test_featured_clip_requires_staff_and_public_read_is_safe(client, admins):
+    path = "/api/community/admin/clip"
+    body = {"url": "https://www.tiktok.com/@opskegamer/video/12345", "caption": "Winning the last round"}
+    assert client.put(path, json=body).status_code == 401
+    assert client.put(path, headers=auth(admins["content"]), json={**body, "url": "https://evil.example/video/12345"}).status_code == 422
+    assert client.put(path, headers=auth(admins["content"]), json=body).status_code == 200
+    assert client.get("/api/community/clip").json() == {**body, "video_id": "12345"}

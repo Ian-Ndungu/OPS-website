@@ -184,27 +184,49 @@ export function Login({ register = false }) {
   if (pending && register) return <AwaitingApproval username={f.gamer_tag} />
   if (register && !invite) return <section className="card mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl font-bold">Join OPSKe first</h1><p className="text-ops-mute">Apply to join the clan. If approved, an admin will send you a private link to create your website account.</p><Link to="/join-clan" className="btn-primary">Apply to join the clan</Link></section>
   return (
-    <form onSubmit={submit} className="mx-auto mt-6 max-w-md space-y-5 rounded-[32px] bg-ops-card p-5 sm:p-8">
-      <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">{register ? 'Join OPS' : 'Welcome back'}</h1>
-      <ErrorBox message={err} />
-      {register && <Field label="Gamer tag"><input className="input" required value={f.gamer_tag} onChange={set('gamer_tag')} autoComplete="nickname" /></Field>}
-      <Field label="Email"><input className="input" type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></Field>
-      <div>
-        <label className="label" htmlFor="account-password">Password</label>
-        <div className="relative">
-          <input id="account-password" className="input pr-14" type={showPassword ? 'text' : 'password'} required minLength={8} value={f.password} onChange={set('password')} autoComplete={register ? 'new-password' : 'current-password'} />
-          <button type="button" className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-lg text-ops-mute hover:text-white" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} aria-controls="account-password">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              {showPassword && <path d="m3 3 18 18" />}
-            </svg>
-          </button>
-        </div>
+    <section className="member-auth relative isolate mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-white/10 bg-[#090e12] text-[#edf5f4]" aria-labelledby="member-access-heading">
+      <div className="approval-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-9">
+        <span className="font-display font-bold tracking-widest">OPS KE <span className="ml-2 font-mono text-[10px] font-normal tracking-[.2em] text-[#a0b4b9]">/ MEMBER ACCESS</span></span>
+        <Link className="text-sm text-[#b4c5c9] hover:text-[#ffca74]" to="/">Back to home</Link>
       </div>
-      <button disabled={busy} className="btn-primary w-full !py-3">{register ? 'Create account' : 'Log in'}</button>
-      <p className="text-center text-sm text-ops-mute">{register ? <Link className="link" to="/login">Have an account? Log in</Link> : <Link className="link" to="/join-clan">New to OPSKe? Apply to join</Link>}</p>
-    </form>
+      <div className="approval-enter grid md:grid-cols-[.95fr_1.05fr]">
+        <div className="flex flex-col justify-between gap-7 px-5 py-7 sm:px-9 md:border-r md:border-white/10 md:py-10">
+          <div className="max-w-sm">
+            <p className="font-mono text-xs uppercase tracking-[.24em] text-[#ffca74]">{register ? 'Private invitation' : 'Approved members'}</p>
+            <h1 id="member-access-heading" className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">{register ? 'Create your account' : 'Welcome back'}</h1>
+            <p className="mt-4 text-sm leading-relaxed text-[#b4c5c9] sm:text-base">{register ? 'Use the email from your approved clan application. Once your website account is reviewed, you can sign in.' : 'Sign in to register for scrims and tournaments and open your OPS KE member area.'}</p>
+          </div>
+          <div className="hidden items-center gap-4 border-t border-white/10 pt-5 md:flex" aria-hidden="true">
+            <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border border-white/15 text-[#ffca74]">
+              <div className="approval-orbit absolute inset-0 rounded-full border border-transparent border-t-[#ffbe50]" />
+              <svg width="18" height="20" viewBox="0 0 34 38" fill="none"><path stroke="currentColor" strokeWidth="2" d="M17 2 30 7v9c0 8-5 14-13 19C9 30 4 24 4 16V7L17 2Z"/><path stroke="currentColor" strokeWidth="2" d="m11 18 4 4 8-9"/></svg>
+            </div>
+            <span className="font-mono text-xs uppercase tracking-[.18em] text-[#a0b4b9]">One team. One mission.</span>
+          </div>
+        </div>
+        <form onSubmit={submit} className="space-y-5 border-t border-white/10 bg-[#090e12]/70 px-5 py-7 sm:px-9 md:border-t-0 md:py-10" aria-label={register ? 'Create account' : 'Member login'} aria-busy={busy}>
+          <ErrorBox message={err} />
+          {register && <Field label="Gamer tag"><input className="input" required value={f.gamer_tag} onChange={set('gamer_tag')} autoComplete="nickname" /></Field>}
+          <Field label="Email"><input className="input" type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></Field>
+          <div>
+            <label className="label" htmlFor="account-password">Password</label>
+            <div className="relative">
+              <input id="account-password" className="input pr-14" type={showPassword ? 'text' : 'password'} required minLength={8} value={f.password} onChange={set('password')} autoComplete={register ? 'new-password' : 'current-password'} />
+              <button type="button" className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-lg text-ops-mute hover:text-white" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} aria-controls="account-password">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {showPassword && <path d="m3 3 18 18" />}
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button disabled={busy} className="btn-primary w-full !py-3">{busy ? (register ? 'Creating account…' : 'Signing in…') : register ? 'Create account' : 'Log in'}</button>
+          <p className="border-t border-white/10 pt-5 text-sm text-[#b4c5c9]">{register ? <>Already have an account? <Link className="font-semibold text-[#ffca74] hover:underline" to="/login">Log in</Link></> : <>New to OPS KE? <Link className="font-semibold text-[#ffca74] hover:underline" to="/join-clan">Apply to join</Link></>}</p>
+        </form>
+      </div>
+    </section>
   )
 }
 

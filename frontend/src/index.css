@@ -98,3 +98,9 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 @keyframes approval-pulse { 0% { opacity: .65; transform: scale(.85); } 85%, 100% { opacity: 0; transform: scale(1.25); } }
 
 .home-arena { background-image: radial-gradient(ellipse at 91% 42%, #a46c2333, transparent 50%); }
+
+.member-auth { color-scheme: dark; }
+.member-auth .label { color: #b4c5c9; }
+.member-auth .input { background-color: #131c22; border-color: #35434c; color: #edf5f4; }
+.member-auth .input:focus { outline-color: #ffbe50; }
+.member-auth .btn-primary { background-color: #ffbe50; color: #211307; }

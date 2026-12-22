@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/instrument-sans'
 import './index.css'
@@ -28,7 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Login register />} />
             <Route path="/application-status" element={<ApplicationStatus />} />
-            <Route path="/roster" element={<ClanRoster />} />
+            <Route path="/roster" element={<Navigate to="/admin/roster" replace />} />
             <Route path="/season" element={<SeasonStandings />} />
             <Route path="/my-scrims" element={<RequireAuth><MyScrims /></RequireAuth>} />
             <Route path="/join-clan" element={<JoinClan />} />
@@ -47,6 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/mythic-circle/contributions" element={<Contributions />} />
             <Route path="/admin/mythic-circle/payouts" element={<Payouts />} />
             <Route path="/admin/results" element={<ResultsAdmin />} />
+            <Route path="/admin/roster" element={<ClanRoster />} />
             <Route path="/admin/community" element={<CommunityAdmin />} />
             <Route path="/admin/clan-requests" element={<ClanRequests />} />
             <Route path="/admin/accounts" element={<AccountsAdmin />} />

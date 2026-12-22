@@ -18,6 +18,7 @@ class ScrimEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     announcement_id: Mapped[int] = mapped_column(ForeignKey("announcements.id"))
     captain_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    entry_type: Mapped[str] = mapped_column(String(12), default="squad", server_default="squad")
     squad: Mapped[str] = mapped_column(String(80))
     gamer_tags: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="pending")

@@ -68,7 +68,7 @@ function ScheduledScrim({ post }) {
       <time className="block font-semibold text-ops-link" dateTime={at}>{eatDate.format(new Date(at))} EAT</time>
       {mode && <p className="text-sm font-semibold">{mode}</p>}
       <p className="text-sm leading-relaxed text-ops-mute">{post.summary}</p>
-      {signup.data && <p className="text-sm text-ops-mute">{signup.data.available} available squad slots · Deadline {eatDate.format(new Date(signup.data.deadline))} EAT</p>}
+      {signup.data && <p className="text-sm text-ops-mute">{signup.data.available} available entry slots · Deadline {eatDate.format(new Date(signup.data.deadline))} EAT</p>}
       <Link className="btn-primary" to={`/announcements/${post.slug}`}>{canEnter === true ? 'View sign-up details' : 'Read scrim announcement'}</Link>
     </div>
     {post.image && <img src={post.image} alt="" className="h-56 w-full bg-ops-raised object-contain md:h-full md:max-h-96" />}
@@ -106,7 +106,7 @@ export function Home() {
       </section>
       <FeaturedHighlight />
       <HomeActivity />
-      <div className="flex flex-wrap gap-3"><Link className="btn-ghost" to="/roster">Clan roster</Link><Link className="btn-ghost" to="/season">Season standings & MVPs</Link></div>
+      <div className="flex flex-wrap gap-3"><Link className="btn-ghost" to="/season">Season standings & MVPs</Link></div>
       <section aria-label="Latest clan news">
         <div className="space-y-4">
           <div className="flex items-end justify-between">

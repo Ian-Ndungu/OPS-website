@@ -97,4 +97,4 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 @keyframes approval-orbit { to { transform: rotate(360deg); } }
 @keyframes approval-pulse { 0% { opacity: .65; transform: scale(.85); } 85%, 100% { opacity: 0; transform: scale(1.25); } }
 
-.home-arena { background-image: radial-gradient(ellipse at 91% 42%, #a46c2333, transparent 50%), linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px); background-size: auto, 32px 32px, 32px 32px; }
+.home-arena { background-image: radial-gradient(ellipse at 91% 42%, #a46c2333, transparent 50%); }

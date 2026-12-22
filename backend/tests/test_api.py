@@ -152,7 +152,7 @@ def test_next_scrim_uses_only_future_public_published_announcements(client, admi
     assert client.get(endpoint).json()["id"] == later["id"]
 
 
-def test_scrim_capacity_and_roster_opt_in(client, admins, db):
+def test_scrim_capacity(client, admins, db):
     from datetime import datetime, timedelta, timezone
     header = auth(admins["content"])
     now = datetime.now(timezone.utc)
@@ -169,22 +169,44 @@ def test_scrim_capacity_and_roster_opt_in(client, admins, db):
     entry_url = f"/api/community/scrims/{a}/entries"
     body = {"squad": "Alpha", "gamer_tags": "One\nTwo"}
     assert client.post(entry_url, headers=auth(outsider), json=body).status_code == 403
-    for member in (first, second):
-        assert client.post(entry_url, headers=auth(member), json=body).status_code == 201
+    assert client.post(entry_url, headers=auth(first), json={**body, "gamer_tags": "One"}).status_code == 422
+    assert client.post(entry_url, headers=auth(first), json=body).json()["entry_type"] == "squad"
+    individual = client.post(entry_url, headers=auth(second), json={"entry_type": "individual", **body})
+    assert individual.status_code == 201
+    assert individual.json() == {"status": "pending", "squad": second.gamer_tag, "entry_type": "individual"}
     assert client.post(entry_url, headers=auth(first), json=body).status_code == 409
     admin_url = settings + "/entries"
     one, two = client.get(admin_url, headers=header).json()
+    assert two["gamer_tags"] == second.gamer_tag
     assert client.patch(f"{admin_url}/{one['id']}", headers=header, json={"status": "confirmed"}).status_code == 200
     assert client.patch(f"{admin_url}/{two['id']}", headers=header, json={"status": "confirmed"}).status_code == 409
     assert client.get(f"/api/community/scrims/{a}").json()["available"] == 0
     assert client.get("/api/community/scrims/my-entries", headers=auth(first)).json()[0]["status"] == "confirmed"
     assert client.get("/api/community/scrims/my-entries", headers=auth(second)).json()[0]["status"] == "pending"
-    path = "/api/community/roster"
-    profile = {"squad": "Alpha", "mode": "BR", "captain": True}
-    assert client.put(path + "/me", headers=auth(first), json=profile).status_code == 200
-    assert client.get(path).json() == []
-    assert client.put(path + "/me", headers=auth(first), json={**profile, "public": True}).status_code == 200
-    assert client.get(path).json() == [{**profile, "gamer_tag": first.gamer_tag}]
+
+
+def test_clan_roster_is_private_and_includes_approved_applicants_without_accounts(client, admins, db):
+    from app.models.clan import ClanRequest
+    verified = make_user(db, "verified@example.com", is_verified_member=True)
+    outsider = make_user(db, "outsider@example.com")
+    for tag, email, status in (("OPSKe New", "new@example.com", "approved"),
+                              ("OPSKe Waiting", "pending@example.com", "pending")):
+        db.add(ClanRequest(gamer_tag=tag, player_id="123", game="CODM", clan_tag="OPSKe",
+                           email=email, contact="private", message="private", screenshot=b"private",
+                           screenshot_type="image/png", status=status))
+    db.commit()
+    path = "/api/community/admin/roster"
+    assert client.get("/api/community/roster").status_code == 404
+    assert client.get(path).status_code == 401
+    for user in (outsider, verified, admins["content"]):
+        assert client.get(path, headers=auth(user)).status_code == 403
+    response = client.get(path, headers=auth(admins["verifier"]))
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    rows = {row["gamer_tag"]: row for row in response.json()}
+    assert rows["OPSKe New"]["account_status"] == "not_registered"
+    assert rows[verified.gamer_tag]["account_status"] == "active"
+    assert "OPSKe Waiting" not in rows and outsider.gamer_tag not in rows
+    assert "contact" not in rows["OPSKe New"] and "email" not in rows["OPSKe New"]
 
 
 def test_featured_clip_requires_staff_and_public_read_is_safe(client, admins):

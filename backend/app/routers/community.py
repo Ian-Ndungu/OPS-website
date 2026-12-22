@@ -1,12 +1,12 @@
 from datetime import date, datetime, timezone
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models.clan import ClanRequest
-from ..models.community import FeaturedClip, RosterProfile, ScrimEntry, ScrimSignupSettings
+from ..models.community import FeaturedClip, ScrimEntry, ScrimSignupSettings
 from ..models.content import Announcement, Tournament
 from ..models.core import Role, User, utcnow
 from ..security import current_user, require_roles
@@ -73,7 +73,7 @@ def configure(aid: int, body: SignupSettings, _: User = Depends(staff), db: Sess
     confirmed = db.scalar(select(func.count()).select_from(ScrimEntry).where(
         ScrimEntry.announcement_id == aid, ScrimEntry.status == "confirmed"))
     if body.capacity < confirmed:
-        raise HTTPException(409, "Capacity cannot be lower than the number of confirmed squads")
+        raise HTTPException(409, "Capacity cannot be lower than the number of confirmed entries")
     if not row:
         row = ScrimSignupSettings(announcement_id=aid)
         db.add(row)
@@ -82,40 +82,49 @@ def configure(aid: int, body: SignupSettings, _: User = Depends(staff), db: Sess
     return {"ok": True}
 
 
-class SquadIn(BaseModel):
+class ScrimEntryIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    squad: str = Field(min_length=2, max_length=80)
-    gamer_tags: str = Field(min_length=2, max_length=800)
+    entry_type: Literal["individual", "squad"] = "squad"
+    squad: str = Field(default="", max_length=80)
+    gamer_tags: str = Field(default="", max_length=800)
 
 
 @router.post("/scrims/{aid}/entries", status_code=201)
-def enter(aid: int, body: SquadIn, user: User = Depends(member), db: Session = Depends(get_db)):
+def enter(aid: int, body: ScrimEntryIn, user: User = Depends(member), db: Session = Depends(get_db)):
     event = scrim(db, aid, lock=True)
     cfg = db.get(ScrimSignupSettings, aid)
     if not cfg or not event.scrim_signup_open or not event.scrim_at or utcnow() >= min(utc(cfg.deadline), utc(event.scrim_at)):
         raise HTTPException(409, "Scrim sign-ups are closed")
     if not slots(db, cfg):
-        raise HTTPException(409, "All squad slots are confirmed")
+        raise HTTPException(409, "All registration slots are confirmed")
     if db.scalar(select(ScrimEntry.id).where(ScrimEntry.announcement_id == aid, ScrimEntry.captain_id == user.id)):
-        raise HTTPException(409, "You have already registered a squad for this scrim")
-    row = ScrimEntry(announcement_id=aid, captain_id=user.id, **body.model_dump())
+        raise HTTPException(409, "You have already registered for this scrim")
+    if body.entry_type == "squad":
+        tags = [tag.strip() for tag in body.gamer_tags.splitlines() if tag.strip()]
+        if len(body.squad) < 2 or len({tag.casefold() for tag in tags}) < 2:
+            raise HTTPException(422, "Provide a squad name and at least two distinct gamer tags")
+        name, gamer_tags = body.squad, "\n".join(tags)
+    else:
+        name, gamer_tags = user.gamer_tag, user.gamer_tag
+    row = ScrimEntry(announcement_id=aid, captain_id=user.id, entry_type=body.entry_type,
+                     squad=name, gamer_tags=gamer_tags)
     db.add(row)
     db.commit()
-    return {"status": row.status, "squad": row.squad}
+    return {"status": row.status, "squad": row.squad, "entry_type": row.entry_type}
 
 
 @router.get("/scrims/my-entries")
 def my_entries(user: User = Depends(member), db: Session = Depends(get_db)):
     rows = db.execute(select(ScrimEntry, Announcement).join(Announcement).where(
         ScrimEntry.captain_id == user.id).order_by(ScrimEntry.id.desc()))
-    return [{"title": a.title, "slug": a.slug, "squad": e.squad, "status": e.status} for e, a in rows]
+    return [{"title": a.title, "slug": a.slug, "squad": e.squad, "entry_type": e.entry_type, "status": e.status} for e, a in rows]
 
 
 @router.get("/admin/scrims/{aid}/entries")
 def entries(aid: int, _: User = Depends(staff), db: Session = Depends(get_db)):
     scrim(db, aid, public=False)
     rows = db.execute(select(ScrimEntry, User.gamer_tag).join(User).where(ScrimEntry.announcement_id == aid).order_by(ScrimEntry.id))
-    return [{"id": e.id, "squad": e.squad, "gamer_tags": e.gamer_tags, "captain": captain, "status": e.status} for e, captain in rows]
+    return [{"id": e.id, "squad": e.squad, "entry_type": e.entry_type, "gamer_tags": e.gamer_tags, "captain": captain, "status": e.status} for e, captain in rows]
 
 
 class EntryReview(BaseModel):
@@ -130,44 +139,44 @@ def review(aid: int, entry_id: int, body: EntryReview, _: User = Depends(staff),
         raise HTTPException(404, "Squad entry not found")
     cfg = db.get(ScrimSignupSettings, aid)
     if body.status == "confirmed" and entry.status != "confirmed" and (not cfg or not slots(db, cfg)):
-        raise HTTPException(409, "No available squad slots")
+        raise HTTPException(409, "No available registration slots")
     entry.status = body.status
     db.commit()
     return {"status": entry.status}
 
 
-class RosterIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-    squad: str = Field(min_length=2, max_length=80)
-    mode: Literal["MP", "BR", "Both"]
-    captain: bool = False
-    public: bool = False
+@router.get("/admin/roster")
+def roster(response: Response, _: User = Depends(require_roles(Role.clan_verifier)), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    # Keep only the latest approved application per email. An account can be
+    # absent while the player is already an approved clan member.
+    applications = db.execute(select(ClanRequest, User).outerjoin(User, User.email == ClanRequest.email)
+        .where(ClanRequest.status == "approved")
+        .order_by(ClanRequest.reviewed_at.desc().nulls_last(), ClanRequest.id.desc()))
+    rows, seen = [], set()
+    for request, user in applications:
+        if request.email in seen:
+            continue
+        seen.add(request.email)
+        rows.append({
+            "gamer_tag": request.gamer_tag, "player_id": request.player_id, "game": request.game,
+            "clan_tag": request.clan_tag, "approved_at": request.reviewed_at,
+            "account_status": user.account_status if user else "not_registered",
+            "division": user.game_division if user else None,
+            "role": user.role if user else None,
+        })
 
-
-@router.get("/roster")
-def roster(db: Session = Depends(get_db)):
-    rows = db.execute(select(RosterProfile, User.gamer_tag).join(User).where(
-        RosterProfile.public.is_(True), User.account_status == "active", eligible())
-        .order_by(RosterProfile.squad, RosterProfile.captain.desc(), User.gamer_tag))
-    return [{"squad": p.squad, "mode": p.mode, "captain": p.captain, "gamer_tag": tag} for p, tag in rows]
-
-
-@router.get("/roster/me")
-def profile(user: User = Depends(member), db: Session = Depends(get_db)):
-    p = db.get(RosterProfile, user.id)
-    return {k: getattr(p, k) for k in ("squad", "mode", "captain", "public")} if p else None
-
-
-@router.put("/roster/me")
-def save_profile(body: RosterIn, user: User = Depends(member), db: Session = Depends(get_db)):
-    p = db.get(RosterProfile, user.id)
-    if not p:
-        p = RosterProfile(user_id=user.id)
-        db.add(p)
-    for key, value in body.model_dump().items():
-        setattr(p, key, value)
-    db.commit()
-    return {"ok": True}
+    # Include existing verified members and clan leaders who predate clan applications.
+    legacy = db.scalars(select(User).where(or_(User.is_verified_member.is_(True),
+        User.role.in_([Role.clan_verifier.value, Role.super_admin.value]))))
+    for user in legacy:
+        if user.email not in seen:
+            rows.append({
+                "gamer_tag": user.gamer_tag, "player_id": None, "game": None, "clan_tag": None,
+                "approved_at": None, "account_status": user.account_status,
+                "division": user.game_division, "role": user.role,
+            })
+    return sorted(rows, key=lambda row: row["gamer_tag"].casefold())
 
 
 class ClipIn(BaseModel):

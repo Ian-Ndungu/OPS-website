@@ -14,7 +14,7 @@ export function ScrimSignup({ id }) {
   const { user } = useAuth()
   const config = useAsync(() => api.get(`/api/community/scrims/${id}`), [id])
   const entries = useAsync(() => user ? api.get('/api/community/scrims/my-entries') : null, [user?.id])
-  const [form, setForm] = useState({ squad: '', gamer_tags: '' })
+  const [form, setForm] = useState({ entry_type: 'individual', squad: '', gamer_tags: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -29,55 +29,60 @@ export function ScrimSignup({ id }) {
   if (config.error) return <ErrorBox message={config.error} />
   const c = config.data
   if (!c) return null
-  return <section className="card mt-6 space-y-4" aria-label="Squad sign-ups">
-    <h2 className="font-display text-2xl font-bold">Squad sign-ups</h2>
-    <p className="text-ops-mute">{c.available} of {c.capacity} squad slots available · Deadline {eat.format(new Date(c.deadline))} EAT</p>
+  return <section className="card mt-6 space-y-4" aria-label="Scrim sign-ups">
+    <h2 className="font-display text-2xl font-bold">Scrim sign-ups</h2>
+    <p className="text-ops-mute">{c.available} of {c.capacity} entry slots available · Deadline {eat.format(new Date(c.deadline))} EAT</p>
     <ErrorBox message={error} />
-    {sent ? <p role="status">Squad submitted. An admin will confirm your slot.</p> : !c.open ? <p>Sign-ups are closed.</p> : !c.available ? <p>All squad slots are confirmed.</p> : !user ? <Link className="btn-ghost" to="/login">Member sign-in</Link> : entries.loading ? <Spinner /> : entries.error ? <ErrorBox message={entries.error} /> :
+    {sent ? <p role="status">Entry submitted. An admin will review it before confirming your slot.</p> : !c.open ? <p>Sign-ups are closed.</p> : !c.available ? <p>All entry slots are confirmed.</p> : !user ? <Link className="btn-ghost" to="/login">Member sign-in</Link> : entries.loading ? <Spinner /> : entries.error ? <ErrorBox message={entries.error} /> :
       <form onSubmit={submit} className="space-y-3">
+        <Field label="Registration type"><select className="input" value={form.entry_type} onChange={e => setForm({ ...form, entry_type: e.target.value })}><option value="individual">Individual</option><option value="squad">Squad</option></select></Field>
+        <p className="text-sm text-ops-mute">One entry per account. Each confirmed individual or squad uses one slot.</p>
+        {form.entry_type === 'individual' ? <p className="text-sm">Signing up as <strong>{user.gamer_tag}</strong>.</p> : <>
         <Field label="Squad name"><input className="input" required minLength={2} maxLength={80} value={form.squad} onChange={e => setForm({ ...form, squad: e.target.value })} /></Field>
         <Field label="Squad gamer tags (one per line)"><textarea className="input" required minLength={2} maxLength={800} value={form.gamer_tags} onChange={e => setForm({ ...form, gamer_tags: e.target.value })} /></Field>
-        <button disabled={busy} className="btn-primary">Register squad</button>
+        </>}
+        <button disabled={busy} className="btn-primary">{form.entry_type === 'individual' ? 'Register as individual' : 'Register squad'}</button>
       </form>}
-    {user && <Link className="link" to="/my-scrims">View my squad entries</Link>}
+    {user && <Link className="link" to="/my-scrims">View my entries</Link>}
   </section>
 }
 
 export function MyScrims() {
   const info = useAsync(() => api.get('/api/community/scrims/my-entries'))
   return <section className="space-y-6"><Heading>My scrims</Heading><ErrorBox message={info.error} />
-    {info.loading ? <Spinner /> : info.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{info.data.map(e => <li key={e.slug} className="card flex flex-wrap justify-between gap-3"><div><Link className="link" to={`/announcements/${e.slug}`}>{e.title}</Link><p>{e.squad}</p></div><Badge>{e.status}</Badge></li>)}</ul> : !info.error && <Empty>No squad entries yet.</Empty>}
+    {info.loading ? <Spinner /> : info.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{info.data.map(e => <li key={e.slug} className="card flex flex-wrap justify-between gap-3"><div><Link className="link" to={`/announcements/${e.slug}`}>{e.title}</Link><p>{e.squad} · {label(e.entry_type)}</p></div><Badge>{e.status}</Badge></li>)}</ul> : !info.error && <Empty>No scrim entries yet.</Empty>}
   </section>
 }
 
 export function ClanRoster() {
-  const { user } = useAuth()
-  const roster = useAsync(() => api.get('/api/community/roster'))
-  const [editing, setEditing] = useState(false)
-  const [error, setError] = useState('')
-  const [form, setForm] = useState(null)
-  const edit = async () => {
-    setEditing(true); setError('')
-    try { setForm(await api.get('/api/community/roster/me') || { squad: '', mode: 'Both', captain: false, public: false }) }
-    catch (e) { setError(e.message) }
-  }
-  const save = async (e) => {
-    e.preventDefault(); setError('')
-    try { await api.put('/api/community/roster/me', form); setEditing(false); roster.reload() }
-    catch (e) { setError(e.message) }
-  }
-  const groups = Object.groupBy ? Object.groupBy(roster.data || [], p => p.squad) : (roster.data || []).reduce((map, p) => ((map[p.squad] ??= []).push(p), map), Object.create(null))
-  return <section className="space-y-6"><Heading>Clan roster</Heading><p className="text-ops-mute">Active members who choose to share their gamer tag and squad.</p>
-    {user && !editing && <button className="btn-primary" onClick={edit}>Edit my roster listing</button>}
-    <ErrorBox message={error || roster.error} />
-    {editing && <><button className="btn-ghost" onClick={() => { setEditing(false); setForm(null); setError('') }}>Close editor</button>{form && <form className="card space-y-4" onSubmit={save}>
-      <Field label="Squad"><input className="input" required minLength={2} maxLength={80} value={form.squad} onChange={e => setForm({ ...form, squad: e.target.value })} /></Field>
-      <Field label="Preferred mode"><select className="input" value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })}>{['MP', 'BR', 'Both'].map(m => <option key={m}>{m}</option>)}</select></Field>
-      <label className="flex gap-2"><input type="checkbox" checked={form.captain} onChange={e => setForm({ ...form, captain: e.target.checked })} /> I captain this squad</label>
-      <label className="flex gap-2"><input type="checkbox" checked={form.public} onChange={e => setForm({ ...form, public: e.target.checked })} /> Show my gamer tag in the public roster</label>
-      <button className="btn-primary">Save listing</button>
-    </form>}</>}
-    {roster.loading ? <Spinner /> : Object.keys(groups).length ? <div className="grid gap-4 sm:grid-cols-2">{Object.entries(groups).map(([squad, players]) => <article className="card" key={squad}><h2 className="font-display text-xl font-bold">{squad}</h2><ul className="mt-3 space-y-2">{players.map((p, i) => <li key={i} className="flex flex-wrap justify-between gap-2"><span>{p.gamer_tag}{p.captain && ' · Captain'}</span><span className="text-ops-mute">{p.mode}</span></li>)}</ul></article>)}</div> : !roster.error && <Empty>No public roster listings yet.</Empty>}
+  const { hasRole } = useAuth()
+  return hasRole('clan_verifier') ? <LeaderRoster /> : <ErrorBox message="Only clan verifiers and super admins can view the clan roster." />
+}
+
+function LeaderRoster() {
+  const roster = useAsync(() => api.get('/api/community/admin/roster'))
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const members = roster.data || []
+  const displayed = members.filter(p => (!status || p.account_status === status)
+    && [p.gamer_tag, p.player_id, p.game, p.division, p.clan_tag].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())))
+  const accountLabel = (value) => ({ active: 'Active', pending: 'Pending approval', rejected: 'Account rejected', not_registered: 'No account yet' }[value] || label(value))
+  return <section className="space-y-6">
+    <Heading>Clan roster</Heading>
+    <p className="text-ops-mute">See approved clan members and existing verified members. Website account status is separate from clan membership.</p>
+    {roster.data && <dl className="grid gap-3 sm:grid-cols-3">
+      {[['Clan members', members.length], ['Active accounts', members.filter(p => p.account_status === 'active').length], ['No website account', members.filter(p => p.account_status === 'not_registered').length]].map(([title, count]) => <div key={title} className="tile"><dt className="text-sm text-ops-mute">{title}</dt><dd className="mt-1 font-display text-2xl font-bold">{count}</dd></div>)}
+    </dl>}
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Find a member"><input className="input" placeholder="Gamer tag, player ID, game or division" value={search} onChange={e => setSearch(e.target.value)} /></Field>
+      <Field label="Website account status"><select className="input" value={status} onChange={e => setStatus(e.target.value)}><option value="">All accounts</option>{['active', 'pending', 'not_registered', 'rejected'].map(s => <option key={s} value={s}>{accountLabel(s)}</option>)}</select></Field>
+    </div>
+    <ErrorBox message={roster.error} />
+    {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map((p, i) => <li className="card space-y-3" key={i}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">{p.gamer_tag}</h2><Badge>{accountLabel(p.account_status)}</Badge></div>
+      <dl className="grid grid-cols-2 gap-3 text-sm">{[['Player ID', p.player_id], ['Game', p.game], ['Division', p.division], ['Clan tag', p.clan_tag], ['Website role', p.role && label(p.role)], ['Clan approved', p.approved_at && eat.format(new Date(p.approved_at)) + ' EAT']].map(([title, value]) => <div key={title}><dt className="text-ops-mute">{title}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl>
+    </li>)}</ul> : !roster.error && <Empty>{members.length ? 'No clan members match these filters.' : 'No approved or verified clan members yet.'}</Empty>}
+    <Link className="link" to="/admin/clan-requests">Review clan applications</Link>
   </section>
 }
 
@@ -139,10 +144,10 @@ function ScrimAdmin({ item }) {
     <ErrorBox message={error || data.error || config.error} />
     <form onSubmit={save} className="card grid gap-3 sm:grid-cols-2">
       <Field label="Entry deadline (EAT)"><input required className="input" type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} /></Field>
-      <Field label="Squad capacity"><input required className="input" type="number" min={1} max={100} value={capacity} onChange={e => setCapacity(e.target.value)} /></Field>
+      <Field label="Entry capacity (one slot per individual or squad)"><input required className="input" type="number" min={1} max={100} value={capacity} onChange={e => setCapacity(e.target.value)} /></Field>
       <button disabled={config.loading} className="btn-primary">Save signup settings</button>{saved && <p role="status">Saved.</p>}
     </form>
-    {data.loading ? <Spinner /> : data.data?.length ? data.data.map(row => <article className="tile space-y-2" key={row.id}><p className="font-semibold">{row.squad} · {row.captain}</p><p className="whitespace-pre-wrap text-sm text-ops-mute">{row.gamer_tags}</p><Badge>{row.status}</Badge><div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={() => review(row.id,'confirmed')}>Confirm squad</button><button className="btn-ghost" onClick={() => review(row.id,'declined')}>Decline squad</button></div></article>) : !data.error && <Empty>No squad entries yet.</Empty>}
+    {data.loading ? <Spinner /> : data.data?.length ? data.data.map(row => <article className="tile space-y-2" key={row.id}><p className="font-semibold">{row.squad} · {label(row.entry_type)}{row.entry_type === 'squad' && ` · Captain: ${row.captain}`}</p>{row.entry_type === 'squad' && <p className="whitespace-pre-wrap text-sm text-ops-mute">{row.gamer_tags}</p>}<Badge>{row.status}</Badge><div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={() => review(row.id,'confirmed')}>Confirm entry</button><button className="btn-ghost" onClick={() => review(row.id,'declined')}>Decline entry</button></div></article>) : !data.error && <Empty>No scrim entries yet.</Empty>}
   </div>
 }
 

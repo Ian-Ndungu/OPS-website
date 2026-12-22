@@ -4,15 +4,17 @@ from datetime import timezone
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models.core import Role, User, utcnow
+from ..models.media import PublicImage
 from ..models.tournament_registration import TournamentEntrant, TournamentEvent
 from ..security import current_user, optional_user, require_roles
+from .media import save_public_image
 
 router = APIRouter(prefix="/api/tournament-registration", tags=["tournament registration"])
 organizer = require_roles(Role.clan_verifier, Role.results_admin)
@@ -24,6 +26,7 @@ def as_utc(value):
 
 def public_event(row, *, details=True):
     return {"id": row.id, "title": row.title, **({"details": row.details} if details else {}),
+            "poster_url": f"/uploads/{row.poster_path}" if row.poster_path else None,
             "starts_at": as_utc(row.starts_at), "deadline": as_utc(row.deadline),
             "registration_open": utcnow() < as_utc(row.deadline)}
 
@@ -54,6 +57,7 @@ class EventIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=3, max_length=120)
     details: str = Field(default="", max_length=3000)
+    poster_path: str | None = Field(default=None, pattern=r"^tournament-posters/[0-9a-f]{32}\.(png|jpg|webp)$")
     starts_at: AwareDatetime
     deadline: AwareDatetime
     discord_url: str | None = Field(default=None, max_length=255)
@@ -138,10 +142,22 @@ def status(body: Lookup, response: Response, user: User = Depends(current_user),
     return result
 
 
+@router.post("/admin/posters", status_code=201)
+def upload_poster(file: UploadFile = File(...), _: User = Depends(organizer), db: Session = Depends(get_db)):
+    path = save_public_image(file, "tournament-posters", db)
+    return {"path": path, "url": f"/uploads/{path}"}
+
+
+def check_poster(path: str | None, db: Session) -> None:
+    if path and db.get(PublicImage, path) is None:
+        raise HTTPException(422, "Upload a tournament poster before saving.")
+
+
 @router.post("/admin/events", status_code=201)
 def create(body: EventIn, _: User = Depends(organizer), db: Session = Depends(get_db)):
     if body.deadline <= utcnow():
         raise HTTPException(422, "Set a future registration deadline")
+    check_poster(body.poster_path, db)
     row = TournamentEvent(**body.model_dump())
     db.add(row)
     db.commit()
@@ -153,7 +169,12 @@ def update(event_id: int, body: EventIn, _: User = Depends(organizer), db: Sessi
     row = find_event(db, event_id, lock=True)
     if (row.discord_url, row.whatsapp_url) != (body.discord_url, body.whatsapp_url):
         row.released_at = None
-    for key, value in body.model_dump().items():
+    changes = body.model_dump()
+    if "poster_path" in body.model_fields_set:
+        check_poster(body.poster_path, db)
+    else:
+        changes.pop("poster_path")
+    for key, value in changes.items():
         setattr(row, key, value)
     db.commit()
     return public_event(row)
@@ -165,7 +186,7 @@ def review_queue(event_id: int, response: Response, _: User = Depends(organizer)
     row = find_event(db, event_id)
     entries = db.scalars(select(TournamentEntrant).where(TournamentEntrant.event_id == event_id)
                          .order_by(TournamentEntrant.id))
-    return public_event(row) | {"released": bool(row.released_at), "discord_url": row.discord_url,
+    return public_event(row) | {"poster_path": row.poster_path, "released": bool(row.released_at), "discord_url": row.discord_url,
                                 "whatsapp_url": row.whatsapp_url,
                                 "entries": [{"id": p.id, "ign": p.ign, "uid": p.uid, "discord": p.discord,
                                              "status": p.status} for p in entries]}

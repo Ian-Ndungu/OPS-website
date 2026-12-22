@@ -322,3 +322,35 @@ def test_tournament_rejects_invalid_links_and_closed_registration(client, admins
                       json={**config, "deadline": (now - timedelta(minutes=1)).isoformat()}).status_code == 200
     assert client.post(f"{base}/events/{eid}/entries", headers=organizer,
                        json={"ign": "One", "uid": "123456", "discord": "One"}).status_code == 409
+
+
+def test_tournament_organizer_can_upload_and_attach_a_poster(client, admins):
+    from datetime import datetime, timedelta, timezone
+
+    base = "/api/tournament-registration"
+    headers = auth(admins["results"])
+    image = b"\x89PNG\r\n\x1a\nposter"
+    files = {"file": ("poster.png", image, "image/png")}
+    assert client.post(f"{base}/admin/posters", files=files).status_code == 401
+    assert client.post(f"{base}/admin/posters", headers=auth(admins["content"]), files=files).status_code == 403
+    assert client.post(f"{base}/admin/posters", headers=headers,
+                       files={"file": ("bad.png", b"not an image", "image/png")}).status_code == 422
+    upload = client.post(f"{base}/admin/posters", headers=headers, files=files)
+    assert upload.status_code == 201
+    poster = upload.json()
+    assert client.get(poster["url"]).content == image
+
+    now = datetime.now(timezone.utc)
+    body = {"title": "Poster Cup", "starts_at": (now + timedelta(days=2)).isoformat(),
+            "deadline": (now + timedelta(days=1)).isoformat()}
+    unknown = "tournament-posters/" + "0" * 32 + ".png"
+    assert client.post(f"{base}/admin/events", headers=headers, json=body | {"poster_path": unknown}).status_code == 422
+    created = client.post(f"{base}/admin/events", headers=headers, json=body | {"poster_path": poster["path"]})
+    assert created.status_code == 201
+    event_id = created.json()["id"]
+    assert client.get(f"{base}/events/{event_id}").json()["poster_url"] == poster["url"]
+    assert client.get(f"{base}/events").json()[0]["poster_url"] == poster["url"]
+
+    edit = f"{base}/admin/events/{event_id}"
+    assert client.put(edit, headers=headers, json=body).json()["poster_url"] == poster["url"]
+    assert client.put(edit, headers=headers, json=body | {"poster_path": None}).json()["poster_url"] is None

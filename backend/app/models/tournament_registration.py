@@ -13,6 +13,7 @@ class TournamentEvent(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(120))
     details: Mapped[str] = mapped_column(Text)
+    poster_path: Mapped[str | None] = mapped_column(String(255))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     discord_url: Mapped[str | None] = mapped_column(String(255))

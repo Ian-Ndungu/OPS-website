@@ -22,6 +22,9 @@ export function TournamentList() {
     <ErrorBox message={list.error} />
     {list.loading ? <Spinner /> : list.data?.length ? <ul className="grid gap-4 sm:grid-cols-2">
       {list.data.map(event => <li key={event.id} className="card space-y-3">
+        {event.poster_url && <Link className="block" to={`/tournaments/${event.id}`}>
+          <img src={event.poster_url} alt={`${event.title} tournament poster`} loading="lazy" className="max-h-64 w-full rounded-2xl object-contain" />
+        </Link>}
         <Badge>{event.registration_open ? 'Registration open' : 'Registration closed'}</Badge>
         <h2 className="font-display text-2xl font-bold">{event.title}</h2>
         <p className="text-sm text-ops-mute">{dateLabel(event.starts_at)}</p>
@@ -61,6 +64,9 @@ function EntryForm({ id }) {
     <Link className="link" to="/tournaments">All tournaments</Link>
     <Title>{event.title}</Title>
     <p className="text-ops-mute">Starts {dateLabel(event.starts_at)} · Registration closes {dateLabel(event.deadline)}</p>
+    {event.poster_url && <a href={event.poster_url} target="_blank" rel="noreferrer" className="block">
+      <img src={event.poster_url} alt={`${event.title} tournament poster`} className="max-h-[75vh] w-full rounded-2xl object-contain" />
+    </a>}
     {user && <p className="whitespace-pre-wrap">{event.details}</p>}
     {receipt ? <div className="card space-y-4"><h2 className="font-display text-2xl font-bold">Registration received</h2>
       <p>Save your private status link. This is where your decision and tournament links will appear. Keep it to yourself.</p>
@@ -105,15 +111,47 @@ export function TournamentStatus() {
   </section>
 }
 
-const blank = { title: '', details: '', starts_at: '', deadline: '', discord_url: '', whatsapp_url: '' }
+const blank = { title: '', details: '', poster_path: null, starts_at: '', deadline: '', discord_url: '', whatsapp_url: '' }
 function EventForm({ initial, onSave, onCancel, saving }) {
   const [form, setForm] = useState(initial)
-  const field = (key) => ({ value: form[key], onChange: e => setForm({ ...form, [key]: e.target.value }) })
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+  const field = (key) => ({ value: form[key], onChange: e => setForm(current => ({ ...current, [key]: e.target.value })) })
+
+  async function uploadPoster(event) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const { path } = await api.form(`${base}/admin/posters`, body)
+      setForm(current => ({ ...current, poster_path: path }))
+    } catch (err) {
+      setUploadError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
   return <form className="card space-y-4" onSubmit={e => {
     e.preventDefault()
+    if (saving || uploading) return
     onSave({ ...form, starts_at: `${form.starts_at}:00+03:00`, deadline: `${form.deadline}:00+03:00`, discord_url: form.discord_url || null, whatsapp_url: form.whatsapp_url || null })
   }}>
     <Field label="Tournament name"><input className="input" required minLength={3} maxLength={120} {...field('title')} /></Field>
+    <Field label="Tournament poster (optional)">
+      <input className="input" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || saving} onChange={uploadPoster} />
+    </Field>
+    <p className="text-sm text-ops-mute">PNG, JPG or WebP up to 5 MB. The poster appears on the public tournament pages.</p>
+    <ErrorBox message={uploadError} />
+    {uploading && <p role="status" className="text-sm">Uploading poster…</p>}
+    {form.poster_path && <div className="space-y-2">
+      <img src={`/uploads/${form.poster_path}`} alt="Tournament poster preview" className="max-h-64 w-full rounded-2xl object-contain" />
+      <button type="button" className="btn-ghost" disabled={uploading || saving} onClick={() => setForm(current => ({ ...current, poster_path: null }))}>Remove poster</button>
+    </div>}
     <Field label="Public details"><textarea className="input" maxLength={3000} {...field('details')} /></Field>
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Tournament start (EAT)"><input className="input" type="datetime-local" required {...field('starts_at')} /></Field>
@@ -123,7 +161,7 @@ function EventForm({ initial, onSave, onCancel, saving }) {
     </div>
     <p className="text-sm text-ops-mute">The details are public. Private links only appear on approved players’ status pages after release. Changing either link hides both until you release them again.</p>
     <div className="flex flex-wrap gap-3">
-      <button className="btn-primary" disabled={saving}>{initial === blank ? 'Create tournament' : 'Save changes'}</button>
+      <button className="btn-primary" disabled={saving || uploading}>{initial === blank ? 'Create tournament' : 'Save changes'}</button>
       {onCancel && <button type="button" className="btn-ghost" disabled={saving} onClick={onCancel}>Cancel</button>}
     </div>
   </form>
@@ -216,7 +254,7 @@ function OrganizerPanel() {
       </div>
       {editing && <div id="tournament-editor" className="space-y-3">
         <h3 className="font-display text-xl font-bold">Edit tournament details</h3>
-        <EventForm key={row.id} initial={{ title: row.title, details: row.details, starts_at: inputTime(row.starts_at), deadline: inputTime(row.deadline), discord_url: row.discord_url || '', whatsapp_url: row.whatsapp_url || '' }} saving={saving} onSave={save} onCancel={() => { setEditing(false); setError('') }} />
+        <EventForm key={row.id} initial={{ title: row.title, details: row.details, poster_path: row.poster_path, starts_at: inputTime(row.starts_at), deadline: inputTime(row.deadline), discord_url: row.discord_url || '', whatsapp_url: row.whatsapp_url || '' }} saving={saving} onSave={save} onCancel={() => { setEditing(false); setError('') }} />
       </div>}
       <section className="card space-y-3"><h2 className="font-display text-xl font-bold">Release links</h2>
         <p className="text-sm text-ops-mute">Approved players see both links on their private status pages after release. Players approved later will also see them. This does not send WhatsApp or Discord messages.</p>

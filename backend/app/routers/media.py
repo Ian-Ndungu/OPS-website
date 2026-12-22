@@ -8,7 +8,7 @@ from ..db import get_db
 from ..models.media import PublicImage
 
 router = APIRouter()
-PUBLIC_FOLDERS = {"announcements", "match-screenshots"}
+PUBLIC_FOLDERS = {"announcements", "match-screenshots", "tournament-posters"}
 MAX_IMAGE = 5 * 1024 * 1024
 
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import MemberAccess from '../components/MemberAccess'
 import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
 
 const base = '/api/tournament-registration'
@@ -36,7 +37,8 @@ export function TournamentEntry() {
 }
 
 function EntryForm({ id }) {
-  const info = useAsync(() => api.get(`${base}/events/${id}`), [id])
+  const { user, ready } = useAuth()
+  const info = useAsync(() => api.get(`${base}/events/${id}`), [id, user?.id])
   const [form, setForm] = useState({ ign: '', uid: '', discord: '' })
   const [receipt, setReceipt] = useState(null)
   const [error, setError] = useState('')
@@ -50,7 +52,7 @@ function EntryForm({ id }) {
     catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
-  if (info.loading) return <Spinner />
+  if (!ready || info.loading) return <Spinner />
   if (info.error) return <ErrorBox message={info.error} />
   const event = info.data
   const statusPath = receipt && `/tournaments/status#entry=${encodeURIComponent(receipt.status_token)}`
@@ -59,14 +61,14 @@ function EntryForm({ id }) {
     <Link className="link" to="/tournaments">All tournaments</Link>
     <Title>{event.title}</Title>
     <p className="text-ops-mute">Starts {dateLabel(event.starts_at)} · Registration closes {dateLabel(event.deadline)}</p>
-    <p className="whitespace-pre-wrap">{event.details}</p>
+    {user && <p className="whitespace-pre-wrap">{event.details}</p>}
     {receipt ? <div className="card space-y-4"><h2 className="font-display text-2xl font-bold">Registration received</h2>
       <p>Save your private status link. This is where your decision and tournament links will appear. Keep it to yourself.</p>
       <Field label="Private status link"><input className="input" readOnly value={privateUrl} onFocus={e => e.target.select()} /></Field>
       <div className="flex flex-wrap gap-3"><Link to={statusPath} className="btn-primary">Check my status</Link><button className="btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(privateUrl); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'Copied' : 'Copy private link'}</button></div>
-    </div> : !event.registration_open ? <Empty>Registration is closed.</Empty> :
+    </div> : !event.registration_open ? <Empty>Registration is closed.</Empty> : !user ? <MemberAccess>Sign in to see the full event details and submit your tournament registration.</MemberAccess> :
       <form onSubmit={submit} className="card space-y-4">
-        <p className="text-sm text-ops-mute">Use the same UID and Discord username you provided on the WhatsApp activity list. Organizers check that list before approving an entry. No website account is required.</p>
+        <p className="text-sm text-ops-mute">Use the same UID and Discord username you provided on the WhatsApp activity list. Organizers check that list before approving an entry.</p>
         <ErrorBox message={error} />
         <Field label="In-game name (IGN)"><input className="input" required minLength={2} maxLength={64} value={form.ign} onChange={e => setForm({ ...form, ign: e.target.value })} /></Field>
         <Field label="Player UID"><input className="input" required inputMode="numeric" pattern="[0-9]{5,24}" maxLength={24} value={form.uid} onChange={e => setForm({ ...form, uid: e.target.value })} /></Field>
@@ -77,8 +79,11 @@ function EntryForm({ id }) {
 }
 
 export function TournamentStatus() {
+  const { user, ready } = useAuth()
   const token = new URLSearchParams(useLocation().hash.slice(1)).get('entry')
-  const data = useAsync(() => token ? api.post(`${base}/status`, { token }) : null, [token])
+  const data = useAsync(() => token && user ? api.post(`${base}/status`, { token }) : null, [token, user?.id])
+  if (!ready) return <Spinner />
+  if (!user && token) return <MemberAccess>Sign in to check your tournament registration status and view any links released to you.</MemberAccess>
   const row = data.data
   return <section className="card mx-auto max-w-2xl space-y-5">
     <Title>Registration status</Title>
@@ -101,7 +106,7 @@ export function TournamentStatus() {
 }
 
 const blank = { title: '', details: '', starts_at: '', deadline: '', discord_url: '', whatsapp_url: '' }
-function EventForm({ initial, onSave, saving }) {
+function EventForm({ initial, onSave, onCancel, saving }) {
   const [form, setForm] = useState(initial)
   const field = (key) => ({ value: form[key], onChange: e => setForm({ ...form, [key]: e.target.value }) })
   return <form className="card space-y-4" onSubmit={e => {
@@ -117,7 +122,10 @@ function EventForm({ initial, onSave, saving }) {
       <Field label="Private WhatsApp group invite"><input className="input" type="url" maxLength={255} {...field('whatsapp_url')} /></Field>
     </div>
     <p className="text-sm text-ops-mute">The details are public. Private links only appear on approved players’ status pages after release. Changing either link hides both until you release them again.</p>
-    <button className="btn-primary" disabled={saving}>{initial === blank ? 'Create tournament' : 'Save tournament'}</button>
+    <div className="flex flex-wrap gap-3">
+      <button className="btn-primary" disabled={saving}>{initial === blank ? 'Create tournament' : 'Save changes'}</button>
+      {onCancel && <button type="button" className="btn-ghost" disabled={saving} onClick={onCancel}>Cancel</button>}
+    </div>
   </form>
 }
 
@@ -153,6 +161,7 @@ export function TournamentOrganizer() {
 function OrganizerPanel() {
   const list = useAsync(() => api.get(`${base}/events`))
   const [selected, setSelected] = useState('')
+  const [editing, setEditing] = useState(false)
   const queue = useAsync(() => selected ? api.get(`${base}/admin/events/${selected}`) : null, [selected])
   const [ids, setIds] = useState([])
   const [filter, setFilter] = useState('')
@@ -171,7 +180,7 @@ function OrganizerPanel() {
   }
   async function save(body) {
     await perform(async () => {
-      if (selected) { await api.put(`${base}/admin/events/${selected}`, body); queue.reload() }
+      if (selected) { await api.put(`${base}/admin/events/${selected}`, body); setEditing(false); queue.reload() }
       else { const added = await api.post(`${base}/admin/events`, body); setSelected(String(added.id)) }
       list.reload()
     }, selected ? 'Tournament updated.' : 'Tournament created. Share its public registration page.')
@@ -189,7 +198,7 @@ function OrganizerPanel() {
     }, publish ? 'Links released to approved participants.' : 'Links removed from private status pages.')
   }
   return <section className="space-y-6"><Title>Tournament registration</Title>
-    <Field label="Manage tournament"><select className="input max-w-md" value={selected} disabled={saving} onChange={e => { setSelected(e.target.value); setIds([]); setFilter(''); setError(''); setMessage('') }}>
+    <Field label="Manage tournament"><select className="input max-w-md" value={selected} disabled={saving} onChange={e => { setSelected(e.target.value); setEditing(false); setIds([]); setFilter(''); setError(''); setMessage('') }}>
       <option value="">Create a tournament</option>{list.data?.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
     </select></Field>
     <ErrorBox message={error || list.error || queue.error} />
@@ -197,10 +206,18 @@ function OrganizerPanel() {
     {!selected && <EventForm key="new" initial={blank} saving={saving} onSave={save} />}
     {selected && queue.loading && !row && <Spinner />}
     {row && <>
-      <Link className="btn-ghost" to={`/tournaments/${row.id}`}>Open public registration page</Link>
-      <details className="space-y-3"><summary className="cursor-pointer font-semibold">Tournament details and private links</summary>
-        <EventForm key={row.id} initial={{ title: row.title, details: row.details, starts_at: inputTime(row.starts_at), deadline: inputTime(row.deadline), discord_url: row.discord_url || '', whatsapp_url: row.whatsapp_url || '' }} saving={saving} onSave={save} />
-      </details>
+      <div className="card space-y-4">
+        <div><h2 className="font-display text-2xl font-bold text-white">{row.title}</h2>
+          <p className="mt-2 text-sm text-ops-mute">Starts {dateLabel(row.starts_at)} · Registration closes {dateLabel(row.deadline)}</p></div>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="btn-primary" aria-expanded={editing} aria-controls="tournament-editor" disabled={editing || saving} onClick={() => { setError(''); setMessage(''); setEditing(true) }}>Edit tournament</button>
+          <Link className="btn-ghost" to={`/tournaments/${row.id}`}>Open public registration page</Link>
+        </div>
+      </div>
+      {editing && <div id="tournament-editor" className="space-y-3">
+        <h3 className="font-display text-xl font-bold">Edit tournament details</h3>
+        <EventForm key={row.id} initial={{ title: row.title, details: row.details, starts_at: inputTime(row.starts_at), deadline: inputTime(row.deadline), discord_url: row.discord_url || '', whatsapp_url: row.whatsapp_url || '' }} saving={saving} onSave={save} onCancel={() => { setEditing(false); setError('') }} />
+      </div>}
       <section className="card space-y-3"><h2 className="font-display text-xl font-bold">Release links</h2>
         <p className="text-sm text-ops-mute">Approved players see both links on their private status pages after release. Players approved later will also see them. This does not send WhatsApp or Discord messages.</p>
         <button disabled={saving} className={row.released ? 'btn-ghost' : 'btn-primary'} onClick={() => release(!row.released)}>{row.released ? 'Hide released links' : 'Release links to approved players'}</button>

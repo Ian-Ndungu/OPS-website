@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, fmtDate, kes, label } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Badge, Empty, ErrorBox, Field, Modal, Progress, Spinner, Stat, useAction, useAsync, useToast } from '../components/ui'
+import MemberAccess from '../components/MemberAccess'
 import SeatRing from '../components/SeatRing'
 
 const STEPS = [
@@ -15,6 +16,17 @@ const STEPS = [
 
 /* ------------------------------------------------------ public landing */
 export function MythicLanding() {
+  const { user, ready } = useAuth()
+  if (!ready) return <Spinner />
+  if (!user) return <section className="mx-auto max-w-2xl space-y-6">
+    <h1 className="font-display text-4xl font-extrabold text-white">Mythic Circle</h1>
+    <p className="text-ops-mute">A fixed-term savings program for verified OPS KE clan members.</p>
+    <MemberAccess>Sign in to see plan details, current availability, and your member dashboard.</MemberAccess>
+  </section>
+  return <MythicMemberLanding />
+}
+
+function MythicMemberLanding() {
   const plans = useAsync(() => api.get('/api/mythic/plans'))
   const cms = useAsync(() => api.get('/api/mythic/content'))
   const { user } = useAuth()

@@ -9,7 +9,7 @@ from ..models.clan import ClanRequest
 from ..models.community import FeaturedClip, ScrimEntry, ScrimSignupSettings
 from ..models.content import Announcement, Tournament
 from ..models.core import Role, User, utcnow
-from ..security import current_user, require_roles
+from ..security import current_user, optional_user, require_roles
 from ..services import results
 
 router = APIRouter(prefix="/api/community", tags=["community"])
@@ -50,12 +50,14 @@ def slots(db, settings):
 
 
 @router.get("/scrims/{aid:int}")
-def scrim_details(aid: int, db: Session = Depends(get_db)):
+def scrim_details(aid: int, response: Response, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
     event = scrim(db, aid)
     cfg = db.get(ScrimSignupSettings, aid)
     if not cfg:
         return None
-    return {"deadline": utc(cfg.deadline), "capacity": cfg.capacity, "available": slots(db, cfg),
+    return {"deadline": utc(cfg.deadline),
+            **({"capacity": cfg.capacity, "available": slots(db, cfg)} if user else {}),
             "open": bool(event.scrim_signup_open and event.scrim_at and utcnow() < min(utc(cfg.deadline), utc(event.scrim_at)))}
 
 

@@ -25,6 +25,7 @@ class TournamentEntrant(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("tournament_events.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     ign: Mapped[str] = mapped_column(String(64))
     uid: Mapped[str] = mapped_column(String(24))
     discord: Mapped[str] = mapped_column(String(64))

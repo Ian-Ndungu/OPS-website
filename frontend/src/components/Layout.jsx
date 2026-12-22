@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, fmtDate } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -170,7 +170,8 @@ export function AdminLayout() {
 }
 
 export function RequireAuth({ children }) {
+  const { pathname, search, hash } = useLocation()
   const { user, ready } = useAuth()
   if (!ready) return null
-  return user ? children : <Navigate to="/login" replace />
+  return user ? children : <Navigate to="/login" state={{ returnTo: pathname + search + hash }} replace />
 }

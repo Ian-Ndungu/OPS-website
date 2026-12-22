@@ -54,7 +54,7 @@ def save_upload(f: UploadFile, sub: str) -> str:
 
 # ------------------------------------------------------------ public
 @router.get("/plans")
-def plans(db: Session = Depends(get_db)):
+def plans(_: User = Depends(current_user), db: Session = Depends(get_db)):
     """Fixed plans + live availability. Plan terms come from code, never the CMS."""
     out = []
     for p in PLANS.values():
@@ -77,7 +77,7 @@ def plans(db: Session = Depends(get_db)):
 
 
 @router.get("/content")
-def public_content(db: Session = Depends(get_db)):
+def public_content(_: User = Depends(current_user), db: Session = Depends(get_db)):
     return {r.key: r.value for r in db.scalars(select(MythicContent))}
 
 

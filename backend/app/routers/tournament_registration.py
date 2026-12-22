@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models.core import Role, User, utcnow
 from ..models.tournament_registration import TournamentEntrant, TournamentEvent
-from ..security import require_roles
+from ..security import current_user, optional_user, require_roles
 
 router = APIRouter(prefix="/api/tournament-registration", tags=["tournament registration"])
 organizer = require_roles(Role.clan_verifier, Role.results_admin)
@@ -22,8 +22,8 @@ def as_utc(value):
     return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def public_event(row):
-    return {"id": row.id, "title": row.title, "details": row.details,
+def public_event(row, *, details=True):
+    return {"id": row.id, "title": row.title, **({"details": row.details} if details else {}),
             "starts_at": as_utc(row.starts_at), "deadline": as_utc(row.deadline),
             "registration_open": utcnow() < as_utc(row.deadline)}
 
@@ -90,19 +90,23 @@ class Review(BaseModel):
 
 @router.get("/events")
 def events(db: Session = Depends(get_db)):
-    return [public_event(row) for row in db.scalars(select(TournamentEvent).order_by(TournamentEvent.starts_at.desc()))]
+    return [public_event(row, details=False) for row in db.scalars(select(TournamentEvent).order_by(TournamentEvent.starts_at.desc()))]
 
 
 @router.get("/events/{event_id}")
-def event(event_id: int, db: Session = Depends(get_db)):
-    return public_event(find_event(db, event_id))
+def event(event_id: int, response: Response, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return public_event(find_event(db, event_id), details=user is not None)
 
 
 @router.post("/events/{event_id}/entries", status_code=201)
-def register(event_id: int, body: EntryIn, response: Response, db: Session = Depends(get_db)):
+def register(event_id: int, body: EntryIn, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = find_event(db, event_id, lock=True)
     if utcnow() >= as_utc(row.deadline):
         raise HTTPException(409, "Registration has closed")
+    if db.scalar(select(TournamentEntrant.id).where(
+            TournamentEntrant.event_id == event_id, TournamentEntrant.user_id == user.id)):
+        raise HTTPException(409, "You have already registered. Use your private status link.")
     discord = body.discord.removeprefix("@").strip().lower()
     if len(discord) < 2:
         raise HTTPException(422, "Enter your Discord username")
@@ -112,7 +116,7 @@ def register(event_id: int, body: EntryIn, response: Response, db: Session = Dep
     if duplicate:
         raise HTTPException(409, "This UID and Discord username already have an entry. Use your private link or contact an organizer.")
     token = secrets.token_urlsafe(32)
-    entry = TournamentEntrant(event_id=event_id, ign=body.ign, uid=body.uid, discord=discord,
+    entry = TournamentEntrant(event_id=event_id, user_id=user.id, ign=body.ign, uid=body.uid, discord=discord,
                               token_hash=hashlib.sha256(token.encode()).hexdigest())
     db.add(entry)
     db.commit()
@@ -121,11 +125,11 @@ def register(event_id: int, body: EntryIn, response: Response, db: Session = Dep
 
 
 @router.post("/status")
-def status(body: Lookup, response: Response, db: Session = Depends(get_db)):
+def status(body: Lookup, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     entry = db.scalar(select(TournamentEntrant).where(
         TournamentEntrant.token_hash == hashlib.sha256(body.token.encode()).hexdigest()))
-    if not entry:
+    if not entry or (entry.user_id is not None and entry.user_id != user.id):
         raise HTTPException(404, "Registration link not found")
     row = find_event(db, entry.event_id)
     result = {"event": public_event(row), "ign": entry.ign, "status": entry.status}

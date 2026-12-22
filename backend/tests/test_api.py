@@ -24,8 +24,10 @@ def auth(u):
     return {"Authorization": f"Bearer {create_token(u.id)}"}
 
 
-def test_plans_endpoint_is_fixed_and_unauthenticated_ok(client):
-    r = client.get("/api/mythic/plans").json()
+def test_full_mythic_content_requires_sign_in(client, admins):
+    assert client.get("/api/mythic/plans").status_code == 401
+    assert client.get("/api/mythic/content").status_code == 401
+    r = client.get("/api/mythic/plans", headers=auth(admins["finance1"])).json()
     codes = {p["code"]: p for p in r["plans"]}
     assert codes["A"]["monthly_kes"] == 1000 and codes["A"]["cohort_target_kes"] == 49000
     assert codes["B"]["monthly_kes"] == 700 and codes["B"]["cohort_target_kes"] == 70000
@@ -59,7 +61,7 @@ def test_cms_cannot_change_plan_terms(client, db):
     assert client.put("/api/mythic/admin/content/landing_description",
                       json={"value": {"monthly_kes": 5}}, headers=h).status_code == 400
     assert client.put("/api/mythic/admin/content/plans", json={"value": {"x": 1}}, headers=h).status_code == 400
-    assert client.get("/api/mythic/content").json()["landing_description"] == {"text": "Welcome"}
+    assert client.get("/api/mythic/content", headers=h).json()["landing_description"] == {"text": "Welcome"}
 
 
 def test_cohort_creation_endpoint_rejects_custom_size(client, db):
@@ -180,7 +182,10 @@ def test_scrim_capacity(client, admins, db):
     assert two["gamer_tags"] == second.gamer_tag
     assert client.patch(f"{admin_url}/{one['id']}", headers=header, json={"status": "confirmed"}).status_code == 200
     assert client.patch(f"{admin_url}/{two['id']}", headers=header, json={"status": "confirmed"}).status_code == 409
-    assert client.get(f"/api/community/scrims/{a}").json()["available"] == 0
+    assert client.post(entry_url, json=body).status_code == 401
+    preview = client.get(f"/api/community/scrims/{a}").json()
+    assert set(preview) == {"deadline", "open"}
+    assert client.get(f"/api/community/scrims/{a}", headers=auth(first)).json()["available"] == 0
     assert client.get("/api/community/scrims/my-entries", headers=auth(first)).json()[0]["status"] == "confirmed"
     assert client.get("/api/community/scrims/my-entries", headers=auth(second)).json()[0]["status"] == "pending"
 
@@ -218,7 +223,7 @@ def test_featured_clip_requires_staff_and_public_read_is_safe(client, admins):
     assert client.get("/api/community/clip").json() == {**body, "video_id": "12345"}
 
 
-def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, admins):
+def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, admins, db):
     from datetime import datetime, timedelta, timezone
 
     base = "/api/tournament-registration"
@@ -238,7 +243,10 @@ def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, 
     eid = created.json()["id"]
     admin = f"{base}/admin/events/{eid}"
     event = f"{base}/events/{eid}"
-    assert "discord_url" not in client.get(event).json()
+    preview = client.get(event)
+    assert "discord_url" not in preview.json() and "details" not in preview.json()
+    assert preview.headers["cache-control"] == "private, no-store"
+    assert client.get(event, headers=organizer).json()["details"] == config["details"]
     assert "whatsapp_url" not in client.get(base + "/events").json()[0]
     assert client.get(admin).status_code == 401
     assert client.post(admin + "/release", headers=organizer, json={"publish": True}).status_code == 409
@@ -247,12 +255,14 @@ def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, 
     second = {"ign": "Two", "uid": "654321", "discord": "Two"}
     duplicate = {"ign": "Impersonator", "uid": "123456", "discord": "Other"}
     tokens = []
-    for entry in (first, second, duplicate):
-        result = client.post(event + "/entries", json=entry)
+    players = [auth(make_user(db, f"tourney-player-{i}@example.com")) for i in range(3)]
+    assert client.post(event + "/entries", json=first).status_code == 401
+    for headers, entry in zip(players, (first, second, duplicate)):
+        result = client.post(event + "/entries", headers=headers, json=entry)
         assert result.status_code == 201
         assert result.headers["cache-control"] == "no-store"
         tokens.append(result.json()["status_token"])
-    assert client.post(event + "/entries", json=first).status_code == 409
+    assert client.post(event + "/entries", headers=players[0], json=second).status_code == 409
     queue = client.get(admin, headers=organizer).json()["entries"]
     assert queue[0]["discord"] == "one" and "token_hash" not in queue[0]
     ids = [entry["id"] for entry in queue]
@@ -262,7 +272,10 @@ def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, 
                        json={"ids": ids[:2], "status": "approved"}).status_code == 200
 
     def lookup(index):
-        return client.post(base + "/status", json={"token": tokens[index]})
+        return client.post(base + "/status", headers=players[index], json={"token": tokens[index]})
+
+    assert client.post(base + "/status", json={"token": tokens[0]}).status_code == 401
+    assert client.post(base + "/status", headers=players[1], json={"token": tokens[0]}).status_code == 404
 
     assert "links" not in lookup(0).json()
     assert client.post(admin + "/release", headers=organizer, json={"publish": True}).status_code == 200
@@ -291,5 +304,5 @@ def test_tournament_rejects_invalid_links_and_closed_registration(client, admins
     eid = created["id"]
     assert client.put(f"{base}/admin/events/{eid}", headers=organizer,
                       json={**config, "deadline": (now - timedelta(minutes=1)).isoformat()}).status_code == 200
-    assert client.post(f"{base}/events/{eid}/entries",
+    assert client.post(f"{base}/events/{eid}/entries", headers=organizer,
                        json={"ign": "One", "uid": "123456", "discord": "One"}).status_code == 409

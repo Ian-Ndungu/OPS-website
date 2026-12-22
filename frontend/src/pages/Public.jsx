@@ -6,6 +6,7 @@ import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/
 import { Podium, Standings, TeamLogo } from '../components/Leaderboard'
 import { FeaturedHighlight, ScrimSignup } from './Community'
 import AwaitingApproval from './AwaitingApproval'
+import MemberAccess from '../components/MemberAccess'
 import SeatRing from '../components/SeatRing'
 import { HomeActivity, HomeCommunity } from '../components/HomeSections'
 
@@ -59,8 +60,9 @@ const eatDate = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', d
 
 function ScheduledScrim({ post }) {
   const { at, mode, signup_open: open } = post.scrim
-  const signup = useAsync(() => api.get(`/api/community/scrims/${post.id}`), [post.id])
-  const canEnter = signup.data ? signup.data.open && signup.data.available > 0 : open
+  const { user } = useAuth()
+  const signup = useAsync(() => api.get(`/api/community/scrims/${post.id}`), [post.id, user?.id])
+  const canEnter = signup.data ? signup.data.open && signup.data.available !== 0 : open
   return <article className="grid overflow-hidden rounded-[28px] border border-ops-line bg-ops-card md:grid-cols-[1.3fr_1fr]">
     <div className="space-y-4 p-6 sm:p-8">
       <span className={`badge ${canEnter === true ? 'tone-ok' : 'tone-info'}`}>{signup.data?.available === 0 ? 'Slots filled' : canEnter === true ? 'Sign-ups open' : canEnter === false ? 'Sign-ups closed' : 'See announcement for sign-ups'}</span>
@@ -68,7 +70,7 @@ function ScheduledScrim({ post }) {
       <time className="block font-semibold text-ops-link" dateTime={at}>{eatDate.format(new Date(at))} EAT</time>
       {mode && <p className="text-sm font-semibold">{mode}</p>}
       <p className="text-sm leading-relaxed text-ops-mute">{post.summary}</p>
-      {signup.data && <p className="text-sm text-ops-mute">{signup.data.available} available entry slots · Deadline {eatDate.format(new Date(signup.data.deadline))} EAT</p>}
+      {signup.data && <p className="text-sm text-ops-mute">{user && signup.data.available != null && `${signup.data.available} available entry slots · `}Deadline {eatDate.format(new Date(signup.data.deadline))} EAT</p>}
       <Link className="btn-primary" to={`/announcements/${post.slug}`}>{canEnter === true ? 'View sign-up details' : 'Read scrim announcement'}</Link>
     </div>
     {post.image && <img src={post.image} alt="" className="h-56 w-full bg-ops-raised object-contain md:h-full md:max-h-96" />}
@@ -76,10 +78,11 @@ function ScheduledScrim({ post }) {
 }
 
 export function Home() {
+  const { user } = useAuth()
   const news = useAsync(() => api.get('/api/announcements/latest?limit=4'))
   const results = useAsync(() => api.get('/api/results?status=completed'))
   const next = useAsync(() => api.get('/api/announcements/next-scrim'))
-  const plans = useAsync(() => api.get('/api/mythic/plans'))
+  const plans = useAsync(() => user ? api.get('/api/mythic/plans') : null, [user?.id])
   const plan = plans.data?.plans?.[0]
   const [lead, ...rest] = news.data || []
   return (
@@ -134,7 +137,7 @@ export function Home() {
       <section aria-label="Member services">
         <div className="rounded-[32px] bg-ops-card p-6 sm:p-8">
           <h2 className="font-display text-2xl font-bold text-white">Mythic Circle</h2>
-          {plan ? (
+          {!user ? <MemberAccess>Mythic Circle is for verified OPS KE clan members. Sign in to see plan details and member options.</MemberAccess> : plan ? (
             <>
               <div className="my-4"><SeatRing seats={plan.members} filled={plan.members - Math.min(plan.available_slots, plan.members)} open={Math.min(plan.available_slots, plan.members)} size={210}>
                 <div className="num font-display text-3xl sm:text-5xl font-extrabold text-white">{Math.min(plan.available_slots, plan.members)}</div>
@@ -153,7 +156,7 @@ export function Home() {
 
 export function Login({ register = false }) {
   const { login } = useAuth()
-  const { hash } = useLocation()
+  const { hash, state } = useLocation()
   const invite = new URLSearchParams(hash.slice(1)).get('invite')
   const nav = useNavigate()
   const [f, setF] = useState({ email: '', password: '', gamer_tag: '' })
@@ -173,7 +176,8 @@ export function Login({ register = false }) {
         setPending(true)
         return
       } else await login(f.email, f.password)
-      nav('/')
+      const destination = state?.returnTo
+      nav(typeof destination === 'string' && /^\/(?![\/\\])/.test(destination) && !destination.includes('\\') ? destination : '/', { replace: true })
     } catch (x) { setErr(x.message) }
     finally { setBusy(false) }
   }

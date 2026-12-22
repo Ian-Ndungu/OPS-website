@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api, label } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { MemberLoginLink } from '../components/MemberAccess'
 import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
 
 const eat = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' })
@@ -12,7 +13,7 @@ function Heading({ children }) {
 
 export function ScrimSignup({ id }) {
   const { user } = useAuth()
-  const config = useAsync(() => api.get(`/api/community/scrims/${id}`), [id])
+  const config = useAsync(() => api.get(`/api/community/scrims/${id}`), [id, user?.id])
   const entries = useAsync(() => user ? api.get('/api/community/scrims/my-entries') : null, [user?.id])
   const [form, setForm] = useState({ entry_type: 'individual', squad: '', gamer_tags: '' })
   const [error, setError] = useState('')
@@ -31,9 +32,9 @@ export function ScrimSignup({ id }) {
   if (!c) return null
   return <section className="card mt-6 space-y-4" aria-label="Scrim sign-ups">
     <h2 className="font-display text-2xl font-bold">Scrim sign-ups</h2>
-    <p className="text-ops-mute">{c.available} of {c.capacity} entry slots available · Deadline {eat.format(new Date(c.deadline))} EAT</p>
+    <p className="text-ops-mute">{user && c.available != null && `${c.available} of ${c.capacity} entry slots available · `}Deadline {eat.format(new Date(c.deadline))} EAT</p>
     <ErrorBox message={error} />
-    {sent ? <p role="status">Entry submitted. An admin will review it before confirming your slot.</p> : !c.open ? <p>Sign-ups are closed.</p> : !c.available ? <p>All entry slots are confirmed.</p> : !user ? <Link className="btn-ghost" to="/login">Member sign-in</Link> : entries.loading ? <Spinner /> : entries.error ? <ErrorBox message={entries.error} /> :
+    {sent ? <p role="status">Entry submitted. An admin will review it before confirming your slot.</p> : !c.open ? <p>Sign-ups are closed.</p> : !user ? <MemberLoginLink>Sign in to register</MemberLoginLink> : c.available === 0 ? <p>All entry slots are confirmed.</p> : entries.loading ? <Spinner /> : entries.error ? <ErrorBox message={entries.error} /> :
       <form onSubmit={submit} className="space-y-3">
         <Field label="Registration type"><select className="input" value={form.entry_type} onChange={e => setForm({ ...form, entry_type: e.target.value })}><option value="individual">Individual</option><option value="squad">Squad</option></select></Field>
         <p className="text-sm text-ops-mute">One entry per account. Each confirmed individual or squad uses one slot.</p>

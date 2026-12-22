@@ -106,7 +106,7 @@ export function Home() {
       </section>
       <FeaturedHighlight />
       <HomeActivity />
-      <div className="flex flex-wrap gap-3"><Link className="btn-ghost" to="/season">Season standings & MVPs</Link></div>
+      <div className="flex flex-wrap gap-3"><Link className="btn-primary" to="/tournaments">Tournament registration</Link><Link className="btn-ghost" to="/season">Season standings & MVPs</Link></div>
       <section aria-label="Latest clan news">
         <div className="space-y-4">
           <div className="flex items-end justify-between">

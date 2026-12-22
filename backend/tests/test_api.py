@@ -216,3 +216,80 @@ def test_featured_clip_requires_staff_and_public_read_is_safe(client, admins):
     assert client.put(path, headers=auth(admins["content"]), json={**body, "url": "https://evil.example/video/12345"}).status_code == 422
     assert client.put(path, headers=auth(admins["content"]), json=body).status_code == 200
     assert client.get("/api/community/clip").json() == {**body, "video_id": "12345"}
+
+
+def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, admins):
+    from datetime import datetime, timedelta, timezone
+
+    base = "/api/tournament-registration"
+    organizer = auth(admins["verifier"])
+    now = datetime.now(timezone.utc)
+    config = {
+        "title": "OPS KE Tournament", "details": "CODM registration",
+        "starts_at": (now + timedelta(days=2)).isoformat(),
+        "deadline": (now + timedelta(days=1)).isoformat(),
+        "discord_url": "https://discord.com/channels/123/456",
+        "whatsapp_url": "https://chat.whatsapp.com/example",
+    }
+    assert client.post(base + "/admin/events", json=config).status_code == 401
+    assert client.post(base + "/admin/events", headers=auth(admins["finance1"]), json=config).status_code == 403
+    created = client.post(base + "/admin/events", headers=organizer, json=config)
+    assert created.status_code == 201
+    eid = created.json()["id"]
+    admin = f"{base}/admin/events/{eid}"
+    event = f"{base}/events/{eid}"
+    assert "discord_url" not in client.get(event).json()
+    assert "whatsapp_url" not in client.get(base + "/events").json()[0]
+    assert client.get(admin).status_code == 401
+    assert client.post(admin + "/release", headers=organizer, json={"publish": True}).status_code == 409
+
+    first = {"ign": "One", "uid": "123456", "discord": "@One"}
+    second = {"ign": "Two", "uid": "654321", "discord": "Two"}
+    duplicate = {"ign": "Impersonator", "uid": "123456", "discord": "Other"}
+    tokens = []
+    for entry in (first, second, duplicate):
+        result = client.post(event + "/entries", json=entry)
+        assert result.status_code == 201
+        assert result.headers["cache-control"] == "no-store"
+        tokens.append(result.json()["status_token"])
+    assert client.post(event + "/entries", json=first).status_code == 409
+    queue = client.get(admin, headers=organizer).json()["entries"]
+    assert queue[0]["discord"] == "one" and "token_hash" not in queue[0]
+    ids = [entry["id"] for entry in queue]
+    assert client.post(admin + "/review", headers=organizer,
+                       json={"ids": [ids[0], ids[2]], "status": "approved"}).status_code == 409
+    assert client.post(admin + "/review", headers=organizer,
+                       json={"ids": ids[:2], "status": "approved"}).status_code == 200
+
+    def lookup(index):
+        return client.post(base + "/status", json={"token": tokens[index]})
+
+    assert "links" not in lookup(0).json()
+    assert client.post(admin + "/release", headers=organizer, json={"publish": True}).status_code == 200
+    for i in (0, 1):
+        assert lookup(i).headers["cache-control"] == "no-store"
+        assert lookup(i).json()["links"] == {"discord": config["discord_url"], "whatsapp": config["whatsapp_url"]}
+    assert "links" not in lookup(2).json()
+    assert client.post(admin + "/review", headers=organizer,
+                       json={"ids": [ids[0]], "status": "declined"}).status_code == 200
+    assert "links" not in lookup(0).json()
+    assert client.put(admin, headers=organizer, json={**config, "discord_url": "https://discord.gg/new-link"}).status_code == 200
+    assert "links" not in lookup(1).json()
+
+
+def test_tournament_rejects_invalid_links_and_closed_registration(client, admins):
+    from datetime import datetime, timedelta, timezone
+
+    base = "/api/tournament-registration"
+    organizer = auth(admins["verifier"])
+    now = datetime.now(timezone.utc)
+    config = {"title": "Weekend tournament", "starts_at": (now + timedelta(days=2)).isoformat(),
+              "deadline": (now + timedelta(days=1)).isoformat()}
+    assert client.post(base + "/admin/events", headers=organizer,
+                       json={**config, "discord_url": "https://discord.com.attacker.example/join"}).status_code == 422
+    created = client.post(base + "/admin/events", headers=organizer, json=config).json()
+    eid = created["id"]
+    assert client.put(f"{base}/admin/events/{eid}", headers=organizer,
+                      json={**config, "deadline": (now - timedelta(minutes=1)).isoformat()}).status_code == 200
+    assert client.post(f"{base}/events/{eid}/entries",
+                       json={"ign": "One", "uid": "123456", "discord": "One"}).status_code == 409

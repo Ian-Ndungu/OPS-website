@@ -7,6 +7,7 @@ const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/mythic-circle', label: 'Mythic Circle' },
   { to: '/results', label: 'Results' },
+  { to: '/tournaments', label: 'Tournaments' },
   { to: '/announcements', label: 'Announcements' },
 ]
 
@@ -120,6 +121,7 @@ export function SiteLayout() {
 }
 
 export const ADMIN_NAV = [
+  { to: '/admin/tournament-registration', label: 'Tournament registration', roles: ['clan_verifier', 'results_admin'] },
   { to: '/admin/roster', label: 'Clan roster', roles: ['clan_verifier'] },
   { to: '/admin/community', label: 'Community', roles: ['clan_verifier', 'content_admin', 'results_admin'] },
   { to: '/admin/clan-requests', label: 'Clan join requests', roles: ['clan_verifier'] },

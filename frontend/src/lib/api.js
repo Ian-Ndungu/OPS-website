@@ -13,8 +13,9 @@ export class ApiError extends Error {
 async function readResponse(res) {
   const text = await res.text()
   let data = null
+  let invalidJson = false
   if (text.trim()) {
-    try { data = JSON.parse(text) } catch { /* Hosts can return plain text or HTML errors. */ }
+    try { data = JSON.parse(text) } catch { invalidJson = true }
   }
   if (res.status === 429 || /^too many requests\b/i.test(text.trim())) {
     const retry = res.headers.get('Retry-After')
@@ -28,7 +29,7 @@ async function readResponse(res) {
       : typeof detail === 'string' ? detail : `Request failed (${res.status}). Please try again later.`
     throw new ApiError(message, res.status)
   }
-  if (text.trim() && data === null) {
+  if (invalidJson) {
     throw new ApiError('The server returned an unexpected response. Please try again later.', res.status)
   }
   return data

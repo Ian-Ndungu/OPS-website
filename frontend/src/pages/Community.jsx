@@ -159,7 +159,8 @@ export function CommunityAdmin() {
   const [draft, setDraft] = useState(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
-  const item = scrims.data?.find(a => String(a.id) === id)
+  const scheduledScrims = scrims.data?.filter(a => a.scrim) || []
+  const item = scheduledScrims.find(a => String(a.id) === id)
   const featured = draft || clip.data || { url: '', caption: '' }
   const save = async (e) => {
     e.preventDefault(); setError(''); setSaved(false)
@@ -168,11 +169,14 @@ export function CommunityAdmin() {
   return <div className="space-y-8"><Heading>Community</Heading>
     <section className="space-y-4"><h2 className="font-display text-2xl font-bold">Scrim sign-ups</h2>
       <p className="text-ops-mute">Set the start time and open sign-ups in Announcements, then configure the deadline and slots here.</p>
-      <ErrorBox message={scrims.error} /><Field label="Published scrim"><select className="input" value={id} onChange={e => setId(e.target.value)}><option value="">Choose a scrim</option>{scrims.data?.filter(x => x.scrim).map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>
+      <ErrorBox message={scrims.error} /><Field label="Published scrim"><select className="input" value={id} onChange={e => setId(e.target.value)}><option value="">Choose a scrim</option>{scheduledScrims.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>
+      {scrims.loading ? <Spinner /> : !scrims.error && !scheduledScrims.length && <Empty>No scheduled scrims yet. Set a start time on a Scrims announcement and publish it to configure sign-ups here.</Empty>}
       {item && <ScrimAdmin key={item.id} item={item} />}
     </section>
     {hasRole('content_admin') && <section className="space-y-4"><h2 className="font-display text-2xl font-bold">Featured TikTok clip</h2>
-      <ErrorBox message={error || clip.error} /><form className="card space-y-3" onSubmit={save}>
+      <ErrorBox message={error || clip.error} />
+      {!clip.loading && !clip.error && !clip.data && <p className="text-sm text-ops-mute">No clip featured yet. Add a full TikTok video link and caption below.</p>}
+      <form className="card space-y-3" onSubmit={save}>
         <Field label="Full TikTok video URL"><input className="input" type="url" required value={featured.url} onChange={e => setDraft({ ...featured, url: e.target.value })} /></Field>
         <Field label="Highlight caption"><textarea className="input" required minLength={3} maxLength={300} value={featured.caption} onChange={e => setDraft({ ...featured, caption: e.target.value })} /></Field>
         <button className="btn-primary">Feature clip</button>{saved && <p role="status">Homepage clip updated.</p>}

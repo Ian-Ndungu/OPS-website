@@ -31,3 +31,14 @@ test('successful login stores token',async()=>{
   await api.login('x','y')
   assert.equal(values.get('ops_token'),'test-token')
 })
+
+
+test('a successful JSON null represents an empty featured clip or scrim', async () => {
+  respond('null', 200, { 'Content-Type': 'application/json' })
+  assert.equal(await api.get('/api/community/clip'), null)
+  assert.equal(await api.get('/api/announcements/next-scrim'), null)
+})
+test('unexpected text on a successful response still reports an API error', async () => {
+  respond('<html>Unexpected page</html>')
+  await assert.rejects(api.get('/api/community/clip'), e => e instanceof ApiError && /unexpected response/.test(e.message))
+})

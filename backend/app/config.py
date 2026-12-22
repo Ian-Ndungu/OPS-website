@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = "OPS Esports <no-reply@example.com>"
 
+    # ---- Clan invitation emails (Mailjet HTTPS API) ---------------------
+    MAILJET_API_KEY: str = ""
+    MAILJET_API_SECRET: str = ""
+    CLAN_INVITE_FROM_EMAIL: str = ""
+    CLAN_INVITE_SITE_URL: str = "https://ops-ke-website.onrender.com"
+
     # ---- Payments -------------------------------------------------------
     # Live money movement is OFF unless BOTH flags are explicitly enabled.
     # Flip them only after legal review and provider compliance sign-off.

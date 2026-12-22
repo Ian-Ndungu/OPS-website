@@ -19,10 +19,11 @@ function Screenshot({ id }) {
 
 function Invite({ id }) {
   const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function issue() {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setCopied(false)
     try {
       const { invite_token } = await api.post(`/api/clan/admin/requests/${id}/invite`)
       setLink(`${window.location.origin}/register#invite=${encodeURIComponent(invite_token)}`)
@@ -30,13 +31,31 @@ function Invite({ id }) {
     finally { setBusy(false) }
   }
   return <div className="space-y-2">
+    <p className="text-sm text-ops-mute">Generating a link invalidates any invite already emailed or shared.</p>
     <button type="button" className="btn-ghost" disabled={busy} onClick={issue}>{link ? 'Replace invite link' : 'Generate private invite'}</button>
     <ErrorBox message={error} />
-    {link && <Field label="Send this link privately to the applicant. Replacing it invalidates the previous link."><input readOnly className="input" value={link} onFocus={(e) => e.target.select()} /></Field>}
+    {link && <>
+      <Field label="Private registration link"><input readOnly className="input" value={link} onFocus={(e) => e.target.select()} /></Field>
+      <button type="button" className="btn-ghost" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(link)
+          setCopied(true)
+        } catch {
+          setError('Copy the private link from the field above.')
+        }
+      }}>{copied ? 'Link copied' : 'Copy invite link'}</button>
+    </>}
   </div>
 }
 
-function RequestCard({ row, reload }) {
+const inviteFeedback = {
+  accepted: 'Mailjet accepted the private registration invite for delivery.',
+  unconfirmed: 'Email delivery could not be confirmed. Open Approved requests to generate and share a private invite.',
+  not_configured: 'Automatic email is unavailable. Open Approved requests to generate and share a private invite.',
+  existing_account: 'The applicant already has a website account.',
+}
+
+function RequestCard({ row, reload, onApproval }) {
   const [note, setNote] = useState('')
   const [publicNote, setPublicNote] = useState('')
   const [show, setShow] = useState(false)
@@ -44,7 +63,11 @@ function RequestCard({ row, reload }) {
   const [error, setError] = useState('')
   const review = async (status) => {
     setBusy(true); setError('')
-    try { await api.post(`/api/clan/admin/requests/${row.id}/review`, { status, note, public_note: publicNote }); reload() }
+    try {
+      const result = await api.post(`/api/clan/admin/requests/${row.id}/review`, { status, note, public_note: publicNote })
+      if (status === 'approved') onApproval(`${row.gamer_tag} approved. ${inviteFeedback[result.invite_email] || ''}`.trim())
+      reload()
+    }
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -62,9 +85,12 @@ function RequestCard({ row, reload }) {
 
 export default function ClanRequests() {
   const [status, setStatus] = useState('pending')
+  const [approvalMessage, setApprovalMessage] = useState('')
   const data = useAsync(() => api.get(`/api/clan/admin/requests?status=${status}`), [status])
   return <div className="space-y-6"><h1 className="font-display text-3xl sm:text-4xl font-extrabold">Clan join requests</h1><p className="text-ops-mute">Review public applications and confirm the updated name and clan tag in each screenshot. Approval records clan admission; website accounts are reviewed separately.</p>
+    {approvalMessage && <p role="status" className="text-sm">{approvalMessage}</p>}
+    <button type="button" className="btn-ghost" onClick={() => setStatus('approved')}>View approved applicants and invites</button>
     <Field label="Filter requests"><select className="input max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>{['pending', 'needs_information', 'approved', 'rejected', 'all'].map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
-    <ErrorBox message={data.error} />{data.loading ? <Spinner /> : data.data?.length ? data.data.map((row) => <RequestCard key={row.id} row={row} reload={data.reload} />) : !data.error && <Empty>No {status === 'all' ? '' : status} requests.</Empty>}
+    <ErrorBox message={data.error} />{data.loading ? <Spinner /> : data.data?.length ? data.data.map((row) => <RequestCard key={row.id} row={row} reload={data.reload} onApproval={setApprovalMessage} />) : !data.error && <Empty>No {status === 'all' ? '' : status} requests.</Empty>}
   </div>
 }

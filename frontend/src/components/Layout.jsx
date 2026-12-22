@@ -149,7 +149,7 @@ export const ADMIN_NAV = [
   { to: '/admin/roster', label: 'Clan roster', roles: ['clan_verifier'] },
   { to: '/admin/community', label: 'Community', roles: ['clan_verifier', 'content_admin', 'results_admin'] },
   { to: '/admin/clan-requests', label: 'Clan join requests', roles: ['clan_verifier'] },
-  { to: '/admin/accounts', label: 'Account approvals', roles: ['clan_verifier'] },
+  { to: '/admin/accounts', label: 'Website accounts', roles: ['clan_verifier'] },
   { to: '/admin/mythic-circle', label: 'Mythic Circle', end: true, roles: ['finance_admin', 'clan_verifier'] },
   { to: '/admin/mythic-circle/verification', label: 'Clan Verification', roles: ['clan_verifier'] },
   { to: '/admin/mythic-circle/cohorts', label: 'Cohorts', roles: ['finance_admin'] },

@@ -138,3 +138,74 @@ def test_private_status_link_shows_only_intended_information(client, admins):
     result = client.post(lookup, json=proof)
     assert result.headers["cache-control"] == "no-store"
     assert result.json() == {"id": submitted["id"], "status": "needs_information", "public_note": status["public_note"]}
+
+
+@pytest.mark.parametrize("mailjet_status,expected", [(200, "accepted"), (503, "unconfirmed")])
+def test_approval_emails_registration_invite(client, db, admins, monkeypatch, mailjet_status, expected):
+    import httpx
+
+    from app.services import clan_invites
+
+    monkeypatch.setattr(clan_invites.settings, "MAILJET_API_KEY", "test-key")
+    monkeypatch.setattr(clan_invites.settings, "MAILJET_API_SECRET", "test-secret")
+    monkeypatch.setattr(clan_invites.settings, "CLAN_INVITE_FROM_EMAIL", "admin@example.com")
+    monkeypatch.setattr(clan_invites.settings, "CLAN_INVITE_SITE_URL", "https://clan.example.com")
+
+    rid = submit(client).json()["id"]
+    path = f"/api/clan/admin/requests/{rid}"
+    headers = auth(admins["verifier"])
+    messages = []
+
+    def fake_send(url, *, auth, json, timeout):
+        assert db.get(ClanRequest, rid).status == "approved"
+        assert url == "https://api.mailjet.com/v3.1/send"
+        assert auth == ("test-key", "test-secret")
+        messages.extend(json["Messages"])
+        return httpx.Response(mailjet_status, request=httpx.Request("POST", url),
+                              json={"Messages": [{"Status": "success"}]})
+
+    monkeypatch.setattr(clan_invites.httpx, "post", fake_send)
+    response = client.post(f"{path}/review", headers=headers, json={"status": "approved"})
+    assert response.json() == {"id": rid, "status": "approved", "invite_email": expected}
+    assert client.post(f"{path}/review", headers=headers, json={"status": "approved"}).status_code == 409
+
+    message, = messages
+    assert message["To"] == [{"Email": "player@example.com"}]
+    assert message["TrackClicks"] == message["TrackOpens"] == "disabled"
+    invite_line, = [line for line in message["TextPart"].splitlines() if "#invite=" in line]
+    assert invite_line.startswith("https://clan.example.com/register#invite=")
+    token = invite_line.split("#invite=")[1]
+    if expected == "unconfirmed":
+        token = client.post(f"{path}/invite", headers=headers).json()["invite_token"]
+    credentials = {"email": "player@example.com", "password": "password123", "gamer_tag": "Player",
+                   "invite_token": token}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 200 and registered.json()["status"] == "pending"
+
+
+def test_admin_account_list_and_delete(client, db):
+    from sqlalchemy import text
+
+    from app.models.core import Notification
+
+    db.execute(text("PRAGMA foreign_keys=ON"))
+    admin = make_user(db, "admin@example.com", Role.super_admin.value)
+    reviewer = make_user(db, "reviewer@example.com", Role.clan_verifier.value)
+    member = make_user(db, "member@example.com")
+    linked = make_user(db, "linked@example.com")
+    db.add(Notification(user_id=linked.id, kind="test", title="Linked record"))
+    db.commit()
+
+    base = "/api/auth/admin/accounts"
+    headers = auth(admin)
+    member_path = f"{base}/{member.id}"
+    active = client.get(f"{base}?status=active", headers=headers).json()
+    assert any(row["id"] == member.id and row["status"] == "active" for row in active)
+    assert client.delete(member_path, headers=auth(reviewer)).status_code == 403
+    assert client.delete(f"{base}/{admin.id}", headers=headers).status_code == 403
+    assert client.delete(f"{base}/{reviewer.id}", headers=headers).status_code == 403
+    assert client.delete(f"{base}/{linked.id}", headers=headers).status_code == 409
+    assert client.get("/api/auth/me", headers=auth(linked)).status_code == 200
+    member_headers = auth(member)
+    assert client.delete(member_path, headers=headers).status_code == 204
+    assert client.get("/api/auth/me", headers=member_headers).status_code == 401

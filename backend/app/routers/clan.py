@@ -11,6 +11,7 @@ from ..db import get_db
 from ..models.clan import ClanRequest
 from ..models.core import Role, User, utcnow
 from ..security import require_roles
+from ..services.clan_invites import invite_site_origin, send_clan_invite
 
 router = APIRouter(prefix="/api/clan", tags=["clan"])
 reviewer = require_roles(Role.clan_verifier)
@@ -59,7 +60,7 @@ async def apply(gamer_tag: str = Form(..., min_length=2, max_length=64),
 
 
 @router.get("/admin/requests")
-def requests(status: Literal["pending", "approved", "rejected", "all"] = "pending",
+def requests(status: Literal["pending", "needs_information", "approved", "rejected", "all"] = "pending",
              _: User = Depends(reviewer), db: Session = Depends(get_db)):
     query = select(ClanRequest).order_by(ClanRequest.created_at.desc())
     if status != "all":
@@ -110,8 +111,27 @@ def review(request_id: int, body: Review, user: User = Depends(reviewer), db: Se
     row.public_note = body.public_note.strip() or None if body.status == "needs_information" else None
     row.status, row.review_note = body.status, body.note.strip()
     row.reviewed_by, row.reviewed_at = user.id, utcnow()
+    invite_email = None
+    invite_url = None
+    recipient = row.email
+    if body.status == "approved":
+        if db.scalar(select(User.id).where(User.email == recipient)):
+            invite_email = "existing_account"
+        elif origin := invite_site_origin():
+            invite_url = f"{origin}/register#invite={create_invite(row)}"
+        else:
+            invite_email = "not_configured"
+
     db.commit()
-    return {"id": row.id, "status": row.status}
+    if invite_url:
+        invite_email = "accepted" if send_clan_invite(request_id, recipient, invite_url) else "unconfirmed"
+    return {"id": request_id, "status": body.status, "invite_email": invite_email}
+
+
+def create_invite(row: ClanRequest) -> str:
+    token = secrets.token_urlsafe(32)
+    row.invite_hash = hashlib.sha256(token.encode()).hexdigest()
+    return token
 
 
 @router.post("/admin/requests/{request_id}/invite")
@@ -121,7 +141,6 @@ def issue_invite(request_id: int, _: User = Depends(reviewer), db: Session = Dep
         raise HTTPException(404, "Approved clan request not found")
     if db.scalar(select(User.id).where(User.email == row.email)):
         raise HTTPException(409, "This applicant already has a website account")
-    token = secrets.token_urlsafe(32)
-    row.invite_hash = hashlib.sha256(token.encode()).hexdigest()
+    token = create_invite(row)
     db.commit()
     return {"invite_token": token}

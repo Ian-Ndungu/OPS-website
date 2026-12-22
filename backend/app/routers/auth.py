@@ -1,6 +1,7 @@
 """Minimal auth so the project runs standalone. When merging into the real OPS
 app, delete this router and make `security.current_user` use your own auth."""
 import hashlib
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
@@ -61,9 +62,29 @@ def me(u: User = Depends(current_user)):
 
 
 @router.get("/admin/accounts")
-def pending_accounts(_: User = Depends(require_roles(Role.clan_verifier)), db: Session = Depends(get_db)):
-    return [{"id": u.id, "email": u.email, "gamer_tag": u.gamer_tag, "created_at": u.created_at}
-            for u in db.scalars(select(User).where(User.account_status == "pending").order_by(User.created_at)).all()]
+def accounts(status: Literal["pending", "active", "rejected", "all"] = "pending",
+             _: User = Depends(require_roles(Role.clan_verifier)), db: Session = Depends(get_db)):
+    query = select(User).order_by(User.created_at)
+    if status != "all":
+        query = query.where(User.account_status == status)
+    return [{"id": u.id, "email": u.email, "gamer_tag": u.gamer_tag, "created_at": u.created_at,
+             "status": u.account_status, "role": u.role} for u in db.scalars(query)]
+
+
+@router.delete("/admin/accounts/{user_id}", status_code=204)
+def delete_account(user_id: int, admin: User = Depends(require_roles(Role.super_admin)),
+                   db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.id == user_id).with_for_update())
+    if not user:
+        raise HTTPException(404, "Account not found")
+    if user.id == admin.id or user.role != Role.member.value:
+        raise HTTPException(403, "Only member accounts can be deleted here")
+    db.delete(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "This account has linked records and cannot be deleted.") from exc
 
 
 class AccountReview(BaseModel):

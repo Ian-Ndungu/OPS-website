@@ -87,17 +87,17 @@ export function Home() {
   const [lead, ...rest] = news.data || []
   return (
     <div className="space-y-16">
-      <section className="home-arena relative isolate overflow-hidden rounded-[30px] border border-[#31484b] bg-[#0a171a] px-6 py-12 text-[#edf5f4] sm:px-12 sm:py-16" aria-labelledby="home-heading">
-        <svg className="pointer-events-none absolute -right-20 top-1/2 -z-10 w-[34rem] max-w-none -translate-y-1/2 text-[#ffc46a] opacity-15 sm:right-0" viewBox="0 0 480 480" fill="none" aria-hidden="true"><path d="M240 25 455 160v160L240 455 25 320V160L240 25Z M240 65 415 175v130L240 415 65 305V175L240 65Z M240 110 370 190v100l-130 80-130-80V190l130-80Z" stroke="currentColor"/><circle cx="240" cy="240" r="67" stroke="currentColor" strokeDasharray="5 8"/><path d="M240 152v176m-88-88h176" stroke="currentColor"/></svg>
+      <section className="home-arena relative isolate overflow-hidden rounded-[30px] border border-ops-line bg-ops-card px-6 py-12 text-white sm:px-12 sm:py-16" aria-labelledby="home-heading">
+        <svg className="pointer-events-none absolute -right-20 top-1/2 -z-10 w-[34rem] max-w-none -translate-y-1/2 text-ops-link opacity-15 sm:right-0" viewBox="0 0 480 480" fill="none" aria-hidden="true"><path d="M240 25 455 160v160L240 455 25 320V160L240 25Z M240 65 415 175v130L240 415 65 305V175L240 65Z M240 110 370 190v100l-130 80-130-80V190l130-80Z" stroke="currentColor"/><circle cx="240" cy="240" r="67" stroke="currentColor" strokeDasharray="5 8"/><path d="M240 152v176m-88-88h176" stroke="currentColor"/></svg>
         <div className="max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-[.24em] text-[#ffc46a]">OPS KE / Call of Duty: Mobile</p>
+          <p className="font-mono text-xs uppercase tracking-[.24em] text-ops-link">OPS KE / Call of Duty: Mobile</p>
           <h1 id="home-heading" className="mt-4 text-balance font-display text-4xl font-extrabold leading-[.99] sm:text-6xl lg:text-7xl">Play together.<br />Rise together.</h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-[#bacacc] sm:text-lg">Find your squad, compete in clan scrims, and follow official tournament results from OPS KE.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/join-clan" className="btn-primary !px-6 !py-3 text-base">Join clan</Link>
-            <Link to="/results" className="btn-ghost !bg-[#203336] !px-6 !py-3 !text-[#edf5f4] text-base">View results</Link>
+            <Link to="/results" className="btn-ghost !px-6 !py-3 text-base">View results</Link>
           </div>
-          <p className="mt-5 text-sm text-[#bacacc]">Apply to join → Get an invite if approved → Create your account. <Link to="/clan-rules" className="font-semibold text-[#ffc46a] underline underline-offset-4">Read the clan rules</Link></p>
+          <p className="mt-5 text-sm text-[#bacacc]">Apply to join → Get an invite if approved → Create your account. <Link to="/clan-rules" className="font-semibold text-ops-link underline underline-offset-4">Read the clan rules</Link></p>
         </div>
       </section>
       <section className="space-y-5" aria-labelledby="next-scrim-heading">
@@ -184,28 +184,27 @@ export function Login({ register = false }) {
   if (pending && register) return <AwaitingApproval username={f.gamer_tag} />
   if (register && !invite) return <section className="card mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl font-bold">Join OPSKe first</h1><p className="text-ops-mute">Apply to join the clan. If approved, an admin will send you a private link to create your website account.</p><Link to="/join-clan" className="btn-primary">Apply to join the clan</Link></section>
   return (
-    <section className="member-auth relative isolate mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-white/10 bg-[#090e12] text-[#edf5f4]" aria-labelledby="member-access-heading">
-      <div className="approval-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-9">
-        <span className="font-display font-bold tracking-widest">OPS KE <span className="ml-2 font-mono text-[10px] font-normal tracking-[.2em] text-[#a0b4b9]">/ MEMBER ACCESS</span></span>
-        <Link className="text-sm text-[#b4c5c9] hover:text-[#ffca74]" to="/">Back to home</Link>
+    <section className="member-auth relative isolate mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-ops-line bg-ops-card text-white" aria-labelledby="member-access-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ops-line px-5 py-4 sm:px-9">
+        <span className="font-display font-bold tracking-widest">OPS KE <span className="ml-2 font-mono text-[10px] font-normal tracking-[.2em] text-ops-mute">/ MEMBER ACCESS</span></span>
+        <Link className="text-sm text-slate-300 hover:text-ops-link" to="/">Back to home</Link>
       </div>
       <div className="approval-enter grid md:grid-cols-[.95fr_1.05fr]">
-        <div className="flex flex-col justify-between gap-7 px-5 py-7 sm:px-9 md:border-r md:border-white/10 md:py-10">
+        <div className="flex flex-col justify-between gap-7 px-5 py-7 sm:px-9 md:border-r md:border-ops-line md:py-10">
           <div className="max-w-sm">
-            <p className="font-mono text-xs uppercase tracking-[.24em] text-[#ffca74]">{register ? 'Private invitation' : 'Approved members'}</p>
+            <p className="font-mono text-xs uppercase tracking-[.24em] text-ops-link">{register ? 'Private invitation' : 'Approved members'}</p>
             <h1 id="member-access-heading" className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">{register ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-4 text-sm leading-relaxed text-[#b4c5c9] sm:text-base">{register ? 'Use the email from your approved clan application. Once your website account is reviewed, you can sign in.' : 'Sign in to register for scrims and tournaments and open your OPS KE member area.'}</p>
+            <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">{register ? 'Use the email from your approved clan application. Once your website account is reviewed, you can sign in.' : 'Sign in to register for scrims and tournaments and open your OPS KE member area.'}</p>
           </div>
-          <div className="hidden items-center gap-4 border-t border-white/10 pt-5 md:flex" aria-hidden="true">
-            <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border border-white/15 text-[#ffca74]">
-              <div className="approval-orbit absolute inset-0 rounded-full border border-transparent border-t-[#ffbe50]" />
+          <div className="hidden items-center gap-4 border-t border-ops-line pt-5 md:flex" aria-hidden="true">
+            <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border border-ops-line text-ops-link">
+              <div className="approval-orbit absolute inset-0 rounded-full border border-transparent border-t-ops-accent" />
               <svg width="18" height="20" viewBox="0 0 34 38" fill="none"><path stroke="currentColor" strokeWidth="2" d="M17 2 30 7v9c0 8-5 14-13 19C9 30 4 24 4 16V7L17 2Z"/><path stroke="currentColor" strokeWidth="2" d="m11 18 4 4 8-9"/></svg>
             </div>
-            <span className="font-mono text-xs uppercase tracking-[.18em] text-[#a0b4b9]">One team. One mission.</span>
+            <span className="font-mono text-xs uppercase tracking-[.18em] text-ops-mute">One team. One mission.</span>
           </div>
         </div>
-        <form onSubmit={submit} className="space-y-5 border-t border-white/10 bg-[#090e12]/70 px-5 py-7 sm:px-9 md:border-t-0 md:py-10" aria-label={register ? 'Create account' : 'Member login'} aria-busy={busy}>
+        <form onSubmit={submit} className="space-y-5 border-t border-ops-line bg-ops-raised/60 px-5 py-7 sm:px-9 md:border-t-0 md:py-10" aria-label={register ? 'Create account' : 'Member login'} aria-busy={busy}>
           <ErrorBox message={err} />
           {register && <Field label="Gamer tag"><input className="input" required value={f.gamer_tag} onChange={set('gamer_tag')} autoComplete="nickname" /></Field>}
           <Field label="Email"><input className="input" type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></Field>
@@ -223,7 +222,7 @@ export function Login({ register = false }) {
             </div>
           </div>
           <button disabled={busy} className="btn-primary w-full !py-3">{busy ? (register ? 'Creating account…' : 'Signing in…') : register ? 'Create account' : 'Log in'}</button>
-          <p className="border-t border-white/10 pt-5 text-sm text-[#b4c5c9]">{register ? <>Already have an account? <Link className="font-semibold text-[#ffca74] hover:underline" to="/login">Log in</Link></> : <>New to OPS KE? <Link className="font-semibold text-[#ffca74] hover:underline" to="/join-clan">Apply to join</Link></>}</p>
+          <p className="border-t border-ops-line pt-5 text-sm text-slate-300">{register ? <>Already have an account? <Link className="font-semibold text-ops-link hover:underline" to="/login">Log in</Link></> : <>New to OPS KE? <Link className="font-semibold text-ops-link hover:underline" to="/join-clan">Apply to join</Link></>}</p>
         </form>
       </div>
     </section>

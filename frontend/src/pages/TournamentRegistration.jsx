@@ -71,7 +71,7 @@ function EntryForm({ id }) {
         <p className="text-sm text-ops-mute">Use the same UID and Discord username you provided on the WhatsApp activity list. Organizers check that list before approving an entry.</p>
         <ErrorBox message={error} />
         <Field label="In-game name (IGN)"><input className="input" required minLength={2} maxLength={64} value={form.ign} onChange={e => setForm({ ...form, ign: e.target.value })} /></Field>
-        <Field label="Player UID"><input className="input" required inputMode="numeric" pattern="[0-9]{5,24}" maxLength={24} value={form.uid} onChange={e => setForm({ ...form, uid: e.target.value })} /></Field>
+        <Field label="CODM UID"><input className="input" required inputMode="numeric" pattern="[0-9]{5,24}" maxLength={24} value={form.uid} onChange={e => setForm({ ...form, uid: e.target.value })} /></Field>
         <Field label="Discord username"><input className="input" required minLength={2} maxLength={64} placeholder="Your username, not your display name" value={form.discord} onChange={e => setForm({ ...form, discord: e.target.value })} /></Field>
         <button className="btn-primary" disabled={busy}>Register for tournament</button>
       </form>}

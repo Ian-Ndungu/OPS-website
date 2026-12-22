@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+import re
 from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -21,12 +22,19 @@ async def apply(gamer_tag: str = Form(..., min_length=2, max_length=64),
                 player_id: str = Form(..., min_length=1, max_length=80),
                 game: str = Form(..., min_length=2, max_length=80),
                 clan_tag: str = Form(..., min_length=1, max_length=32),
-                email: EmailStr = Form(...), contact: str = Form(..., min_length=3, max_length=100),
+                email: EmailStr = Form(...), whatsapp_number: str = Form(..., max_length=40),
+                discord_name: str = Form(..., max_length=40),
                 message: str = Form(..., min_length=20, max_length=3000),
                 name_updated: bool = Form(...), screenshot: UploadFile = File(...),
                 db: Session = Depends(get_db)):
+    whatsapp = re.sub(r"[ ()-]", "", whatsapp_number.strip())
+    discord = discord_name.strip().removeprefix("@").lower()
+    if not re.fullmatch(r"\+?[0-9]{7,15}", whatsapp):
+        raise HTTPException(422, "Enter a valid WhatsApp number, ideally with the country code.")
+    if not re.fullmatch(r"[a-z0-9_.]{2,32}", discord) or ".." in discord:
+        raise HTTPException(422, "Enter your Discord username, not your display name.")
     fields = dict(gamer_tag=gamer_tag, player_id=player_id, game=game, clan_tag=clan_tag,
-                  email=str(email).lower(), contact=contact, message=message)
+                  email=str(email).lower(), whatsapp_number=whatsapp, discord_name=discord, message=message)
     fields = {k: v.strip() for k, v in fields.items()}
     if not name_updated or any(not v for v in fields.values()) or len(fields["message"]) < 20:
         raise HTTPException(422, "Complete all fields and confirm your profile name includes the clan tag.")
@@ -44,7 +52,7 @@ async def apply(gamer_tag: str = Form(..., min_length=2, max_length=64),
     else:
         raise HTTPException(422, "Upload a PNG, JPEG, or WebP screenshot.")
     token = secrets.token_urlsafe(32)
-    row = ClanRequest(**fields, screenshot=data, screenshot_type=mime, status_hash=hashlib.sha256(token.encode()).hexdigest())
+    row = ClanRequest(**fields, contact="", screenshot=data, screenshot_type=mime, status_hash=hashlib.sha256(token.encode()).hexdigest())
     db.add(row)
     db.commit()
     return {"id": row.id, "status": row.status, "status_token": token}
@@ -57,7 +65,7 @@ def requests(status: Literal["pending", "approved", "rejected", "all"] = "pendin
     if status != "all":
         query = query.where(ClanRequest.status == status)
     return [{k: getattr(r, k) for k in ("id", "gamer_tag", "player_id", "game", "clan_tag", "email",
-             "contact", "message", "status", "review_note", "created_at", "reviewed_at")}
+             "contact", "whatsapp_number", "discord_name", "message", "status", "review_note", "created_at", "reviewed_at")}
             for r in db.scalars(query).all()]
 
 

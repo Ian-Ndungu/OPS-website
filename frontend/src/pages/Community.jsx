@@ -75,13 +75,13 @@ function LeaderRoster() {
       {[['Clan members', members.length], ['Active accounts', members.filter(p => p.account_status === 'active').length], ['No website account', members.filter(p => p.account_status === 'not_registered').length]].map(([title, count]) => <div key={title} className="tile"><dt className="text-sm text-ops-mute">{title}</dt><dd className="mt-1 font-display text-2xl font-bold">{count}</dd></div>)}
     </dl>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Find a member"><input className="input" placeholder="Gamer tag, player ID, game or division" value={search} onChange={e => setSearch(e.target.value)} /></Field>
+      <Field label="Find a member"><input className="input" placeholder="Gamer tag, CODM UID, game or division" value={search} onChange={e => setSearch(e.target.value)} /></Field>
       <Field label="Website account status"><select className="input" value={status} onChange={e => setStatus(e.target.value)}><option value="">All accounts</option>{['active', 'pending', 'not_registered', 'rejected'].map(s => <option key={s} value={s}>{accountLabel(s)}</option>)}</select></Field>
     </div>
     <ErrorBox message={roster.error} />
     {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map((p, i) => <li className="card space-y-3" key={i}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">{p.gamer_tag}</h2><Badge>{accountLabel(p.account_status)}</Badge></div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">{[['Player ID', p.player_id], ['Game', p.game], ['Division', p.division], ['Clan tag', p.clan_tag], ['Website role', p.role && label(p.role)], ['Clan approved', p.approved_at && eat.format(new Date(p.approved_at)) + ' EAT']].map(([title, value]) => <div key={title}><dt className="text-ops-mute">{title}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl>
+      <dl className="grid grid-cols-2 gap-3 text-sm">{[['CODM UID', p.player_id], ['Game', p.game], ['Division', p.division], ['Clan tag', p.clan_tag], ['Website role', p.role && label(p.role)], ['Clan approved', p.approved_at && eat.format(new Date(p.approved_at)) + ' EAT']].map(([title, value]) => <div key={title}><dt className="text-ops-mute">{title}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl>
     </li>)}</ul> : !roster.error && <Empty>{members.length ? 'No clan members match these filters.' : 'No approved or verified clan members yet.'}</Empty>}
     <Link className="link" to="/admin/clan-requests">Review clan applications</Link>
   </section>

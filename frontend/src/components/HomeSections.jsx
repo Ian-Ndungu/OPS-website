@@ -62,7 +62,7 @@ export function HomeCommunity() {
       <ol className="space-y-4 rounded-3xl bg-black/10 p-5 sm:p-6">
         {[
           ['Update your name', 'Add the clan tag to your in-game profile name.'],
-          ['Show your profile', 'Upload a clear screenshot showing your updated name and player ID.'],
+          ['Show your profile', 'Upload a screenshot of your CODM account profile showing your updated in-game name and CODM UID.'],
           ['Send your request', 'Add your contact details and join message. An admin will review your application.'],
         ].map(([title, detail], i) => <li key={title} className="flex items-start gap-3"><span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-bg font-bold text-white">{i + 1}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed">{detail}</p></div></li>)}
       </ol>
@@ -76,7 +76,7 @@ export function HomeCommunity() {
         <SectionHeading eyebrow="About OPSKe" title="A place to play and belong." />
         <p className="leading-relaxed text-ops-mute">OPSKe brings clan updates, official tournament results, and member services into one place. Follow the competition, keep up with your squad, and take the next step when you’re ready to join.</p>
         <dl className="space-y-4 text-sm">
-          <div><dt className="font-semibold text-white">Games & divisions</dt><dd className="mt-1 text-ops-mute">See the games featured in our tournament results. Tell us your game and player ID when applying.</dd></div>
+          <div><dt className="font-semibold text-white">Games & divisions</dt><dd className="mt-1 text-ops-mute">See the games featured in our tournament results. Tell us your game and CODM UID when applying.</dd></div>
           <div><dt className="font-semibold text-white">Before you apply</dt><dd className="mt-1 text-ops-mute">Have your updated in-game name, clan tag, profile screenshot, and contact details ready. Read the clan rules before sending your request.</dd></div>
         </dl>
         <div className="flex flex-wrap gap-x-5 gap-y-2"><Link className="link inline-block py-2 text-sm font-semibold" to="/clan-rules">Read the clan rules</Link><Link className="link inline-block py-2 text-sm font-semibold" to="/results">Explore tournament results</Link></div>

@@ -21,7 +21,7 @@ def auth(u):
 
 def submit(client, **overrides):
     data = dict(gamer_tag="OPSKe Player", player_id="12345", game="PUBG Mobile", clan_tag="OPSKe",
-                email="player@example.com", contact="discord-player", message="I would love to join and play with the clan.",
+                email="player@example.com", whatsapp_number="+254 712 345 678", discord_name="@discord_player", message="I would love to join and play with the clan.",
                 name_updated="true")
     data.update(overrides)
     return client.post("/api/clan/requests", data=data,
@@ -43,6 +43,8 @@ def test_guest_application_private_review(client, db):
     h = auth(reviewer)
     listing = client.get(base, headers=h).json()
     assert listing[0]["email"] == "player@example.com"
+    assert listing[0]["whatsapp_number"] == "+254712345678"
+    assert listing[0]["discord_name"] == "discord_player"
     assert "screenshot" not in listing[0]
     image = client.get(f"{base}/{rid}/screenshot", headers=h)
     assert image.status_code == 200 and image.headers["content-type"] == "image/png"
@@ -56,11 +58,15 @@ def test_guest_application_private_review(client, db):
 
 def test_application_validation(client):
     assert submit(client, name_updated="false").status_code == 422
+    assert submit(client, whatsapp_number="not a number").status_code == 422
+    assert submit(client, discord_name="Display Name").status_code == 422
+    assert submit(client, whatsapp_number="").status_code == 422
+    assert submit(client, discord_name="").status_code == 422
     assert submit(client, gamer_tag="No tag").status_code == 422
     assert submit(client, email="invalid").status_code == 422
     assert submit(client, message="short").status_code == 422
     data = dict(gamer_tag="OPSKe Player", player_id="1", game="PUBG", clan_tag="OPSKe",
-                email="x@example.com", contact="abc", message="I want to join this clan.", name_updated="true")
+                email="x@example.com", whatsapp_number="0712345678", discord_name="discord_player", message="I want to join this clan.", name_updated="true")
     assert client.post("/api/clan/requests", data=data).status_code == 422
     for content, expected in [(b"<svg>bad</svg>", 422), (b"x" * (5 * 1024 * 1024 + 1), 413)]:
         response = client.post("/api/clan/requests", data=data, files={"screenshot": ("image.png", content, "image/png")})

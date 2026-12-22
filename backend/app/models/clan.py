@@ -14,6 +14,8 @@ class ClanRequest(Base):
     clan_tag: Mapped[str] = mapped_column(String(32))
     email: Mapped[str] = mapped_column(String(255))
     contact: Mapped[str] = mapped_column(String(100))
+    whatsapp_number: Mapped[str | None] = mapped_column(String(16))
+    discord_name: Mapped[str | None] = mapped_column(String(32))
     message: Mapped[str] = mapped_column(Text)
     screenshot: Mapped[bytes] = mapped_column(LargeBinary)
     screenshot_type: Mapped[str] = mapped_column(String(32))

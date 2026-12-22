@@ -50,7 +50,7 @@ function RequestCard({ row, reload }) {
   }
   return <article className="tile space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-bold">{row.gamer_tag} <span className="text-sm text-ops-mute">#{row.id}</span></h2><Badge>{row.status}</Badge></div>
-    <dl className="grid gap-3 text-sm sm:grid-cols-2">{[['Game', row.game], ['Player ID', row.player_id], ['Clan tag', row.clan_tag], ['Email', row.email], ['Contact', row.contact], ['Submitted', fmtDate(row.created_at)]].map(([label, value]) => <div key={label}><dt className="text-ops-mute">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}</dl>
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">{[['Game', row.game], ['CODM UID', row.player_id], ['Clan tag', row.clan_tag], ['Email', row.email], ...(row.whatsapp_number || row.discord_name ? [['WhatsApp number', row.whatsapp_number], ['Discord username', row.discord_name]] : [['Contact (older application)', row.contact]]), ['Submitted', fmtDate(row.created_at)]].map(([label, value]) => <div key={label}><dt className="text-ops-mute">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}</dl>
     <p className="whitespace-pre-wrap break-words">{row.message}</p>
     <button className="btn-ghost" onClick={() => setShow(!show)}>{show ? 'Hide screenshot' : 'View profile screenshot'}</button>
     {show && <Screenshot id={row.id} />}

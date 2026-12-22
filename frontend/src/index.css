@@ -83,11 +83,6 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 .seat-fill { animation: seat-fill 700ms cubic-bezier(.2,.7,.2,1) backwards; }
 
 
-.approval-grid {
-  background-image: radial-gradient(ellipse at 82% 35%, #ffbe5016, transparent 38%), linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
-  background-size: auto, 28px 28px, 28px 28px;
-  mask-image: linear-gradient(black, transparent 96%);
-}
 @media (prefers-reduced-motion: no-preference) {
   .approval-enter { animation: approval-enter 420ms ease-out both; }
   .approval-orbit { animation: approval-orbit 4s linear infinite; }
@@ -97,10 +92,4 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 @keyframes approval-orbit { to { transform: rotate(360deg); } }
 @keyframes approval-pulse { 0% { opacity: .65; transform: scale(.85); } 85%, 100% { opacity: 0; transform: scale(1.25); } }
 
-.home-arena { background-image: radial-gradient(ellipse at 91% 42%, #a46c2333, transparent 50%); }
-
-.member-auth { color-scheme: dark; }
-.member-auth .label { color: #b4c5c9; }
-.member-auth .input { background-color: #131c22; border-color: #35434c; color: #edf5f4; }
-.member-auth .input:focus { outline-color: #ffbe50; }
-.member-auth .btn-primary { background-color: #ffbe50; color: #211307; }
+.home-arena { background-image: radial-gradient(ellipse at 91% 42%, rgb(var(--accent) / 0.16), transparent 50%); }

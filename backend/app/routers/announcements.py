@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models.content import Announcement
+from ..models.community import ScrimSignupSettings
 from ..models.core import Notification, Role, User
 from ..security import current_user, optional_user, require_roles
 from ..services import announcements as svc
+from ..services.scrims import SignupSettings
 from .media import save_public_image
 
 router = APIRouter(prefix="/api", tags=["announcements"])
@@ -21,6 +23,9 @@ def run(db: Session, fn, *a, **kw):
         r = fn(db, *a, **kw)
         db.commit()
         return r
+    except HTTPException:
+        db.rollback()
+        raise
     except svc.AnnouncementError as e:
         db.rollback()
         raise HTTPException(e.status_code, str(e))
@@ -116,6 +121,7 @@ class ScrimFields(BaseModel):
     scrim_at: AwareDatetime | None = None
     scrim_mode: str | None = Field(default=None, max_length=80)
     scrim_signup_open: bool | None = None
+    scrim_signup: SignupSettings | None = None
 
     @field_validator("scrim_at")
     @classmethod
@@ -148,7 +154,7 @@ class AnnouncementPatch(ScrimFields):
 
 
 def _get(db: Session, aid: int) -> Announcement:
-    a = db.get(Announcement, aid)
+    a = db.scalar(select(Announcement).where(Announcement.id == aid).with_for_update())
     if not a:
         raise HTTPException(404)
     return a
@@ -159,8 +165,12 @@ def admin_list(status: str | None = None, _: User = Depends(admin_dep), db: Sess
     q = select(Announcement).order_by(Announcement.id.desc())
     if status:
         q = q.where(Announcement.status == status)
-    return [card(a) | {"status": a.status, "publish_at": a.publish_at, "image_path": a.image_path, "target": a.target, "content_html": a.content_html}
-            for a in db.scalars(q)]
+    rows = db.execute(q.add_columns(ScrimSignupSettings).outerjoin(
+        ScrimSignupSettings, ScrimSignupSettings.announcement_id == Announcement.id))
+    return [card(a) | {"status": a.status, "publish_at": a.publish_at, "image_path": a.image_path,
+            "target": a.target, "content_html": a.content_html,
+            "scrim_signup": {"deadline": config.deadline, "capacity": config.capacity} if config else None}
+            for a, config in rows]
 
 
 @router.post("/admin/announcements")

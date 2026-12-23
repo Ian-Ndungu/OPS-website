@@ -354,3 +354,48 @@ def test_tournament_organizer_can_upload_and_attach_a_poster(client, admins):
     edit = f"{base}/admin/events/{event_id}"
     assert client.put(edit, headers=headers, json=body).json()["poster_url"] == poster["url"]
     assert client.put(edit, headers=headers, json=body | {"poster_path": None}).json()["poster_url"] is None
+
+
+def test_announcement_saves_scrim_registration_settings_together(client, admins, db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.community import ScrimEntry, ScrimSignupSettings
+    from app.models.content import Announcement
+
+    now = datetime.now(timezone.utc)
+    header = auth(admins["content"])
+    settings = {"deadline": (now + timedelta(days=1)).isoformat(), "capacity": 2}
+    body = {"title": "All in one scrim", "category": "Scrims", "summary": "Register for this scrim",
+            "content_html": "", "scrim_at": (now + timedelta(days=2)).isoformat(),
+            "scrim_signup_open": True, "scrim_signup": settings}
+    base = "/api/admin/announcements"
+    invalid = body | {"scrim_signup": settings | {"deadline": (now + timedelta(days=3)).isoformat()}}
+    assert client.post(base, json=invalid, headers=header).status_code == 422
+    assert client.get(base, headers=header).json() == []
+
+    created = client.post(base, json=body, headers=header)
+    assert created.status_code == 200
+    aid = created.json()["id"]
+    listing = client.get(base, headers=header).json()[0]
+    assert listing["scrim_signup"]["capacity"] == 2
+    assert client.patch(f"{base}/{aid}", headers=header, json={"title": "Edited title"}).status_code == 200
+    assert db.get(ScrimSignupSettings, aid).capacity == 2
+
+    player = make_user(db, "confirmed@example.com")
+    db.add(ScrimEntry(announcement_id=aid, captain_id=player.id, squad="Player",
+                      gamer_tags="Player", status="confirmed"))
+    db.commit()
+    changed = {"title": "Should roll back", "scrim_signup": settings | {"capacity": 0}}
+    assert client.patch(f"{base}/{aid}", headers=header, json=changed).status_code == 422
+
+    more = make_user(db, "another@example.com")
+    db.add(ScrimEntry(announcement_id=aid, captain_id=more.id, squad="Another",
+                      gamer_tags="Another", status="confirmed"))
+    db.commit()
+    changed["scrim_signup"]["capacity"] = 1
+    assert client.patch(f"{base}/{aid}", headers=header, json=changed).status_code == 409
+    assert db.get(Announcement, aid).title == "Edited title"
+    assert db.get(ScrimSignupSettings, aid).capacity == 2
+    changed["scrim_signup"]["capacity"] = 3
+    assert client.patch(f"{base}/{aid}", headers=header, json=changed).status_code == 200
+    assert db.get(ScrimSignupSettings, aid).capacity == 3

@@ -11,6 +11,7 @@ from ..models.content import Announcement, Tournament
 from ..models.core import Role, User, utcnow
 from ..security import current_user, optional_user, require_roles
 from ..services import results
+from ..services.scrims import SignupSettings, save_signup_settings
 
 router = APIRouter(prefix="/api/community", tags=["community"])
 staff = require_roles(Role.clan_verifier, Role.content_admin, Role.results_admin)
@@ -61,25 +62,10 @@ def scrim_details(aid: int, response: Response, user: User | None = Depends(opti
             "open": bool(event.scrim_signup_open and event.scrim_at and utcnow() < min(utc(cfg.deadline), utc(event.scrim_at)))}
 
 
-class SignupSettings(BaseModel):
-    deadline: AwareDatetime
-    capacity: int = Field(ge=1, le=100)
-
-
 @router.put("/admin/scrims/{aid}")
 def configure(aid: int, body: SignupSettings, _: User = Depends(staff), db: Session = Depends(get_db)):
     event = scrim(db, aid, lock=True, public=False)
-    if not event.scrim_at or body.deadline > utc(event.scrim_at):
-        raise HTTPException(422, "Set a scrim start first; the deadline cannot be after it")
-    row = db.get(ScrimSignupSettings, aid)
-    confirmed = db.scalar(select(func.count()).select_from(ScrimEntry).where(
-        ScrimEntry.announcement_id == aid, ScrimEntry.status == "confirmed"))
-    if body.capacity < confirmed:
-        raise HTTPException(409, "Capacity cannot be lower than the number of confirmed entries")
-    if not row:
-        row = ScrimSignupSettings(announcement_id=aid)
-        db.add(row)
-    row.deadline, row.capacity = body.deadline.astimezone(timezone.utc), body.capacity
+    save_signup_settings(db, event, body)
     db.commit()
     return {"ok": True}
 

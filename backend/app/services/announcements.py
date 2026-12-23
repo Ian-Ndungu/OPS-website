@@ -13,6 +13,7 @@ from ..models.content import Announcement
 from ..models.core import Role, User
 from ..models.mythic import CohortMember
 from .common import audit, notify
+from .scrims import SignupSettings, save_signup_settings
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +78,8 @@ def create(db: Session, admin: User, data: dict) -> Announcement:
                      email_notify=data.get("email_notify", False))
     db.add(a)
     db.flush()
+    if a.category == "Scrims" and data.get("scrim_signup"):
+        save_signup_settings(db, a, SignupSettings(**data["scrim_signup"]))
     audit(db, admin.id, "announcement.created", "announcement", a.id)
     return a
 
@@ -103,6 +106,8 @@ def update(db: Session, admin: User, a: Announcement, data: dict) -> Announcemen
             setattr(a, k, data[k])
     if data.get("content_html") is not None:
         a.content_html = sanitize_html(data["content_html"])
+    if a.category == "Scrims" and data.get("scrim_signup"):
+        save_signup_settings(db, a, SignupSettings(**data["scrim_signup"]))
     audit(db, admin.id, "announcement.updated", "announcement", a.id)
     return a
 

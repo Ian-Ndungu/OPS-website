@@ -5,7 +5,7 @@ import { Badge, ErrorBox, Field, Modal, Spinner, Table, useAction, useAsync, use
 import RichTextEditor from '../../components/RichTextEditor'
 
 const eatInput = (value) => value ? new Date(new Date(value).getTime() + 3 * 3600000).toISOString().slice(0, 16) : ''
-const blank = () => ({ scrim_at: '', scrim_mode: '', scrim_signup_open: '',  title: '', category: 'General', summary: '', content_html: '', image_path: null, pinned: false, featured: false, email_notify: false, target: { audience: 'everyone', divisions: [], cohort_ids: [] } })
+const blank = () => ({ scrim_at: '', scrim_mode: '', scrim_signup_open: '', scrim_deadline: '', scrim_capacity: '', title: '', category: 'General', summary: '', content_html: '', image_path: null, pinned: false, featured: false, email_notify: false, target: { audience: 'everyone', divisions: [], cohort_ids: [] } })
 
 export default function AnnouncementsAdmin() {
   const [status, setStatus] = useState('')
@@ -20,10 +20,31 @@ export default function AnnouncementsAdmin() {
   const [uploading, setUploading] = useState(false)
   const finance = hasRole('finance_admin')
 
-  const edit = (a) => setForm({ ...blank(), scrim_at: eatInput(a.scrim?.at), scrim_mode: a.scrim?.mode || '', scrim_signup_open: a.scrim?.signup_open == null ? '' : String(a.scrim.signup_open), id: a.id, title: a.title, category: a.category, summary: a.summary, content_html: a.content_html, image_path: a.image_path ?? undefined, pinned: a.pinned, featured: a.featured, email_notify: false, target: a.target || blank().target })
-  const payload = () => ({ ...form, scrim_at: form.scrim_at ? `${form.scrim_at}:00+03:00` : null, scrim_mode: form.scrim_mode.trim() || null, scrim_signup_open: form.scrim_signup_open ? form.scrim_signup_open === 'true' : null, target: { audience: form.target.audience, divisions: form.target.divisions, cohort_ids: form.target.cohort_ids } })
+  const edit = (a) => setForm({ ...blank(), scrim_at: eatInput(a.scrim?.at), scrim_mode: a.scrim?.mode || '', scrim_deadline: eatInput(a.scrim_signup?.deadline), scrim_capacity: a.scrim_signup?.capacity ?? '', scrim_signup_open: a.scrim?.signup_open == null ? '' : String(a.scrim.signup_open), id: a.id, title: a.title, category: a.category, summary: a.summary, content_html: a.content_html, image_path: a.image_path ?? undefined, pinned: a.pinned, featured: a.featured, email_notify: false, target: a.target || blank().target })
+  const payload = () => {
+    const { scrim_deadline, scrim_capacity, ...values } = form
+    return ({ ...values,
+      ...(form.category === 'Scrims' && scrim_deadline && scrim_capacity ? {
+        scrim_signup: { deadline: `${scrim_deadline}:00+03:00`, capacity: Number(scrim_capacity) },
+      } : {}), scrim_at: form.scrim_at ? `${form.scrim_at}:00+03:00` : null, scrim_mode: form.scrim_mode.trim() || null, scrim_signup_open: form.scrim_signup_open ? form.scrim_signup_open === 'true' : null, target: { audience: form.target.audience, divisions: form.target.divisions, cohort_ids: form.target.cohort_ids } })
+  }
   const save = async (publish) => {
     if (uploading) return
+    if (form.category === 'Scrims' && (form.scrim_signup_open === 'true' || form.scrim_deadline || form.scrim_capacity)) {
+      if (!form.scrim_at || !form.scrim_deadline || !form.scrim_capacity) {
+        toast('Set the scrim start, registration deadline and available slots.', true)
+        return
+      }
+      if (form.scrim_deadline > form.scrim_at) {
+        toast('Registration must close by the scrim start time.', true)
+        return
+      }
+      const capacity = Number(form.scrim_capacity)
+      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) {
+        toast('Enter a whole number of slots between 1 and 100.', true)
+        return
+      }
+    }
     await act(async () => {
       let id = form.id
       if (id) { const { id: _i, ...patch } = payload(); await api.patch(`/api/admin/announcements/${id}`, patch) }
@@ -83,9 +104,12 @@ export default function AnnouncementsAdmin() {
             {form.category === 'Scrims' && <fieldset className="rounded-2xl border border-ops-line p-4">
               <legend className="px-2 text-sm font-semibold">Scrim schedule</legend>
               <p className="mb-3 text-sm text-ops-mute">A future start time on a public, published post makes it eligible for the homepage.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
                 <Field label="Scrim start (Nairobi time / EAT)"><input className="input" type="datetime-local" value={form.scrim_at} onChange={(event) => setForm({ ...form, scrim_at: event.target.value })} /></Field>
                 <Field label="Game / mode"><input className="input" maxLength={80} placeholder="e.g. CODM · Battle Royale" value={form.scrim_mode} onChange={(event) => setForm({ ...form, scrim_mode: event.target.value })} /></Field>
+                <Field label="Registration deadline (Nairobi time / EAT)"><input className="input" type="datetime-local" max={form.scrim_at || undefined} value={form.scrim_deadline} onChange={(event) => setForm({ ...form, scrim_deadline: event.target.value })} /></Field>
+                <Field label="Available slots"><input className="input" type="number" min={1} max={100} step={1} value={form.scrim_capacity} onChange={(event) => setForm({ ...form, scrim_capacity: event.target.value })} /></Field>
+                <p className="text-sm text-ops-mute">Each confirmed individual or squad uses one slot.</p>
                 <Field label="Sign-up status"><select className="input" value={form.scrim_signup_open} onChange={(event) => setForm({ ...form, scrim_signup_open: event.target.value })}><option value="">See announcement</option><option value="true">Open</option><option value="false">Closed</option></select></Field>
               </div>
             </fieldset>}

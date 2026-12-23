@@ -188,6 +188,11 @@ def test_scrim_capacity(client, admins, db):
     assert client.get(f"/api/community/scrims/{a}", headers=auth(first)).json()["available"] == 0
     assert client.get("/api/community/scrims/my-entries", headers=auth(first)).json()[0]["status"] == "confirmed"
     assert client.get("/api/community/scrims/my-entries", headers=auth(second)).json()[0]["status"] == "pending"
+    mine = client.get("/api/community/scrims/my-entries", headers=auth(first))
+    assert mine.headers["cache-control"] == "private, no-store"
+    assert len(mine.json()) == 1
+    assert mine.json()[0]["starts_at"] and mine.json()[0]["id"]
+
 
 
 def test_clan_roster_is_private_and_includes_approved_applicants_without_accounts(client, admins, db):
@@ -294,7 +299,16 @@ def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, 
     assert client.post(base + "/status", headers=players[1], json={"token": tokens[0]}).status_code == 404
 
     assert "links" not in lookup(0).json()
+    mine = base + "/my-entries"
+    assert client.get(mine).status_code == 401
+    own = client.get(mine, headers=players[0])
+    assert own.headers["cache-control"] == "private, no-store"
+    assert len(own.json()) == 1 and own.json()[0]["ign"] == "One"
+    assert own.json()[0]["status"] == "approved" and "links" not in own.json()[0]
     assert client.post(admin + "/release", headers=organizer, json={"publish": True}).status_code == 200
+    own = client.get(mine, headers=players[0]).json()
+    assert own[0]["links"] == {"discord": config["discord_url"], "whatsapp": config["whatsapp_url"]}
+    assert "links" not in client.get(mine, headers=players[2]).json()[0]
     for i in (0, 1):
         assert lookup(i).headers["cache-control"] == "no-store"
         assert lookup(i).json()["links"] == {"discord": config["discord_url"], "whatsapp": config["whatsapp_url"]}
@@ -302,8 +316,10 @@ def test_tournament_bulk_release_only_exposes_links_to_approved_entries(client, 
     assert client.post(admin + "/review", headers=organizer,
                        json={"ids": [ids[0]], "status": "declined"}).status_code == 200
     assert "links" not in lookup(0).json()
+    assert "links" not in client.get(mine, headers=players[0]).json()[0]
     assert client.put(admin, headers=organizer, json={**config, "discord_url": "https://discord.gg/new-link"}).status_code == 200
     assert "links" not in lookup(1).json()
+    assert "links" not in client.get(mine, headers=players[1]).json()[0]
 
 
 def test_tournament_rejects_invalid_links_and_closed_registration(client, admins):

@@ -18,6 +18,7 @@ import { ApplicationStatus, ClanRoster, CommunityAdmin, MyScrims, SeasonStanding
 import ClanRequests from './pages/admin/ClanRequests'
 import AccountsAdmin from './pages/admin/AccountsAdmin'
 import PasswordRecovery from './pages/PasswordRecovery'
+import MemberDashboard from './pages/MemberDashboard'
 
 /* In the existing OPS app: mount these <Route>s inside your router and reuse your layouts. */
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -37,6 +38,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/tournaments/:id" element={<TournamentEntry />} />
             <Route path="/roster" element={<Navigate to="/admin/roster" replace />} />
             <Route path="/season" element={<SeasonStandings />} />
+            <Route path="/dashboard" element={<RequireAuth><MemberDashboard /></RequireAuth>} />
             <Route path="/my-scrims" element={<RequireAuth><MyScrims /></RequireAuth>} />
             <Route path="/join-clan" element={<JoinClan />} />
             <Route path="/clan-rules" element={<ClanRules />} />

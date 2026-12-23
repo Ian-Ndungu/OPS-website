@@ -102,10 +102,13 @@ def enter(aid: int, body: ScrimEntryIn, user: User = Depends(member), db: Sessio
 
 
 @router.get("/scrims/my-entries")
-def my_entries(user: User = Depends(member), db: Session = Depends(get_db)):
+def my_entries(response: Response, user: User = Depends(member), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
     rows = db.execute(select(ScrimEntry, Announcement).join(Announcement).where(
         ScrimEntry.captain_id == user.id).order_by(ScrimEntry.id.desc()))
-    return [{"title": a.title, "slug": a.slug, "squad": e.squad, "entry_type": e.entry_type, "status": e.status} for e, a in rows]
+    return [{"id": e.id, "title": a.title, "slug": a.slug, "starts_at": a.scrim_at,
+             "squad": e.squad, "entry_type": e.entry_type, "status": e.status,
+             "created_at": e.created_at} for e, a in rows]
 
 
 @router.get("/admin/scrims/{aid}/entries")

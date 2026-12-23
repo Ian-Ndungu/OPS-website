@@ -110,7 +110,7 @@ export function SiteLayout() {
             {user ? (
               <>
                 <Bell key={key} />
-                <Link className="btn-primary !px-2.5 sm:!px-5" to="/dashboard/mythic-circle">My circle</Link>
+                <Link className="btn-primary !px-2.5 sm:!px-5" to="/dashboard">Dashboard</Link>
                 {isStaff && <Link className="btn-ghost hidden xl:inline-flex" to="/admin/mythic-circle">Admin</Link>}
                 <button type="button" className="btn-ghost hidden xl:inline-flex" onClick={signOut}>Log out</button>
               </>
@@ -130,6 +130,8 @@ export function SiteLayout() {
             <div className="flex flex-col gap-1">
               {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkCls} onClick={() => setMenu(false)}>{n.label}</NavLink>)}
               {user && <>
+                <NavLink className={linkCls} to="/dashboard" end onClick={() => setMenu(false)}>My dashboard</NavLink>
+                <NavLink className={linkCls} to="/dashboard/mythic-circle" onClick={() => setMenu(false)}>My circle</NavLink>
                 {isStaff && <NavLink className={linkCls} to="/admin/mythic-circle" onClick={() => setMenu(false)}>Admin</NavLink>}
                 <button type="button" className="min-h-11 rounded-full px-3 text-left text-sm font-medium text-ops-mute hover:bg-ops-raised" onClick={() => { setMenu(false); signOut() }}>Log out</button>
               </>}

@@ -177,12 +177,12 @@ export function Login({ register = false }) {
         return
       } else await login(f.email, f.password)
       const destination = state?.returnTo
-      nav(typeof destination === 'string' && /^\/(?![\/\\])/.test(destination) && !destination.includes('\\') ? destination : '/', { replace: true })
+      nav(typeof destination === 'string' && /^\/(?![\/\\])/.test(destination) && !destination.includes('\\') ? destination : '/dashboard', { replace: true })
     } catch (x) { setErr(x.message) }
     finally { setBusy(false) }
   }
   if (!ready) return <Spinner />
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to="/dashboard" replace />
   if (pending && register) return <AwaitingApproval username={f.gamer_tag} />
   if (register && !invite) return <section className="card mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl font-bold">Join OPSKe first</h1><p className="text-ops-mute">Apply to join the clan. If approved, an admin will send you a private link to create your website account.</p><Link to="/join-clan" className="btn-primary">Apply to join the clan</Link></section>
   return (

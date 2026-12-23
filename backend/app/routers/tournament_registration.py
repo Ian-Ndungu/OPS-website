@@ -110,7 +110,7 @@ def register(event_id: int, body: EntryIn, response: Response, user: User = Depe
         raise HTTPException(409, "Registration has closed")
     if db.scalar(select(TournamentEntrant.id).where(
             TournamentEntrant.event_id == event_id, TournamentEntrant.user_id == user.id)):
-        raise HTTPException(409, "You have already registered. Use your private status link.")
+        raise HTTPException(409, "You have already registered. Check your member dashboard for the latest status.")
     discord = body.discord.removeprefix("@").strip().lower()
     if len(discord) < 2:
         raise HTTPException(422, "Enter your Discord username")
@@ -136,10 +136,24 @@ def status(body: Lookup, response: Response, user: User = Depends(current_user),
     if not entry or (entry.user_id is not None and entry.user_id != user.id):
         raise HTTPException(404, "Registration link not found")
     row = find_event(db, entry.event_id)
+    return registration_status(entry, row)
+
+
+def registration_status(entry, row):
     result = {"event": public_event(row), "ign": entry.ign, "status": entry.status}
     if entry.status == "approved" and row.released_at:
         result["links"] = {"discord": row.discord_url, "whatsapp": row.whatsapp_url}
     return result
+
+
+@router.get("/my-entries")
+def my_entries(response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = db.execute(select(TournamentEntrant, TournamentEvent).join(
+        TournamentEvent, TournamentEvent.id == TournamentEntrant.event_id).where(
+        TournamentEntrant.user_id == user.id).order_by(TournamentEntrant.created_at.desc(), TournamentEntrant.id.desc()))
+    return [registration_status(entry, event) | {"id": entry.id, "created_at": entry.created_at}
+            for entry, event in rows]
 
 
 @router.post("/admin/posters", status_code=201)

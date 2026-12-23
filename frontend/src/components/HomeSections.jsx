@@ -62,7 +62,7 @@ export function HomeCommunity() {
         <p className="mt-4 max-w-[54ch] leading-relaxed">{user ? 'Keep up with the match schedule, register for the next competition, and check your scrim entries. Your next opportunity to play starts here.' : 'Ready to join the clan? Tell us about your game, your experience, and why you want to be part of the team. You can apply without creating a website account.'}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link to={user ? '/tournaments' : '/join-clan'} className="btn-ghost !bg-ops-bg !text-white">{user ? 'Explore tournaments' : 'Apply to join OPSKe'} <span aria-hidden="true">→</span></Link>
-          {user && <Link to="/my-scrims" className="btn-ghost !bg-ops-bg !text-white">My scrim entries</Link>}
+          {user && <Link to="/dashboard" className="btn-ghost !bg-ops-bg !text-white">My registrations</Link>}
         </div>
       </div>
       <ol className="flex-1 space-y-4 rounded-3xl bg-black/10 p-5 sm:p-6">

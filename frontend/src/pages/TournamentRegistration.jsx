@@ -71,7 +71,7 @@ function EntryForm({ id }) {
     {receipt ? <div className="card space-y-4"><h2 className="font-display text-2xl font-bold">Registration received</h2>
       <p>Save your private status link. This is where your decision and tournament links will appear. Keep it to yourself.</p>
       <Field label="Private status link"><input className="input" readOnly value={privateUrl} onFocus={e => e.target.select()} /></Field>
-      <div className="flex flex-wrap gap-3"><Link to={statusPath} className="btn-primary">Check my status</Link><button className="btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(privateUrl); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'Copied' : 'Copy private link'}</button></div>
+      <div className="flex flex-wrap gap-3"><Link to="/dashboard" className="btn-primary">My dashboard</Link><Link to={statusPath} className="btn-ghost">Check my status</Link><button className="btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(privateUrl); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'Copied' : 'Copy private link'}</button></div>
     </div> : !event.registration_open ? <Empty>Registration is closed.</Empty> : !user ? <MemberAccess>Sign in to see the full event details and submit your tournament registration.</MemberAccess> :
       <form onSubmit={submit} className="card space-y-4">
         <p className="text-sm text-ops-mute">Use the same UID and Discord username you provided on the WhatsApp activity list. Organizers check that list before approving an entry.</p>

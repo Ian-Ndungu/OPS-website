@@ -10,9 +10,9 @@ def email_layout(heading: str, paragraphs: list[str], url: str, button: str, not
     return f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title></head>
-<body style="margin:0;padding:0;background-color:#08161a;font-family:Arial,Helvetica,sans-serif;color:#c4d6d2;">
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#c4d6d2;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">{title}. {escape(paragraphs[0])}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#08161a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;">
     <tr><td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#0f2429;border:1px solid #24444b;border-radius:16px;">
         <tr><td style="padding:24px 28px;background-color:#173339;border-radius:16px 16px 0 0;">

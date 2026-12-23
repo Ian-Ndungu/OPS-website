@@ -40,27 +40,42 @@ function ThemeToggle({ value, onChange } = {}) {
 
 function Bell() {
   const panelId = useId()
+  const container = useRef(null)
   const button = useRef(null)
   const [items, setItems] = useState([])
   const [open, setOpen] = useState(false)
   const load = () => api.get('/api/notifications').then(setItems).catch(() => {})
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t) }, [])
+  useEffect(() => {
+    if (!open) return
+    const dismiss = event => {
+      if (!container.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
   const unread = items.filter((n) => !n.read).length
   const read = async (n) => { await api.post(`/api/notifications/${n.id}/read`).catch(() => {}); load() }
   return (
-    <div className="sm:relative" onKeyDown={event => {
+    <div ref={container} className="shrink-0 sm:relative" onKeyDown={event => {
       if (event.key === 'Escape' && open) { event.stopPropagation(); setOpen(false); button.current?.focus() }
     }}>
-      <button ref={button} type="button" className="btn-ghost relative h-11 w-11 !px-0" onClick={() => setOpen(!open)} aria-controls={panelId} aria-label={`Notifications, ${unread} unread`} aria-expanded={open}>
+      <button ref={button} type="button" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ops-raised text-white transition-colors hover:bg-ops-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-ops-accent" onClick={() => setOpen(!open)} aria-controls={panelId} aria-label={`Notifications, ${unread} unread`} aria-expanded={open}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
-        {unread > 0 && <span className="num absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ops-accent px-1 text-xs font-bold text-ops-on-accent">{unread}</span>}
+        {unread > 0 && <span className="num absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ops-accent px-1 text-xs font-bold text-ops-on-accent">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
-        <div id={panelId} className="absolute inset-x-2 top-full z-40 mt-2 max-h-[65dvh] overflow-y-auto rounded-3xl bg-ops-card p-2 shadow-2xl ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80">
+        <div id={panelId} role="region" aria-label="Notifications" className="absolute inset-x-2 top-full z-40 mt-2 max-h-[min(65dvh,32rem)] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl bg-ops-card p-2 shadow-lg shadow-black/15 ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80 sm:shadow-xl">
+          <div className="flex items-center justify-between gap-3 border-b border-ops-line px-3 py-2">
+            <span className="text-sm font-semibold">Notifications</span>
+            <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ops-mute hover:bg-ops-raised hover:text-white" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus() }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
           {items.length === 0 && <div className="p-4 text-sm text-ops-mute">You're all caught up.</div>}
           {items.map((n) => (
             <Link key={n.id} to={n.link || '#'} onClick={() => { read(n); setOpen(false) }}
-              className={`block rounded-2xl p-3 text-sm hover:bg-ops-raised ${n.read ? 'opacity-60' : ''}`}>
+              className={`block min-w-0 whitespace-normal break-words rounded-xl p-3 text-sm transition-colors hover:bg-ops-raised ${n.read ? 'opacity-60' : ''}`}>
               <div className="font-semibold text-white">{n.title}</div>
               {n.body && <div className="text-xs text-ops-mute">{n.body}</div>}
               <div className="mt-1 text-xs text-ops-mute">{fmtDate(n.created_at)}</div>

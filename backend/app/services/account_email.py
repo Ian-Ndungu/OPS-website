@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..config import settings
+from .email_templates import clan_invite_html, password_reset_html
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +34,11 @@ def send_clan_invite(email: str, invite_url: str) -> bool:
         f"{invite_url}\n\n"
         "Use the same email address you applied with. Once an admin activates your "
         "website account, you can sign in with your new password. Keep this link private.",
+        clan_invite_html(invite_url),
     )
 
 
-def send_account_email(email: str, subject: str, text: str) -> bool:
+def send_account_email(email: str, subject: str, text: str, html: str | None = None) -> bool:
     message = {
         "From": {"Email": settings.CLAN_INVITE_FROM_EMAIL, "Name": "OPS KE"},
         "To": [{"Email": email}],
@@ -45,6 +47,8 @@ def send_account_email(email: str, subject: str, text: str) -> bool:
         "TrackClicks": "disabled",
         "TrackOpens": "disabled",
     }
+    if html:
+        message["HTMLPart"] = html
     try:
         response = httpx.post(
             "https://api.mailjet.com/v3.1/send",

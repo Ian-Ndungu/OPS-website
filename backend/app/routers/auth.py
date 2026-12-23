@@ -16,7 +16,7 @@ from ..models.clan import ClanRequest
 from ..models.core import Role, User
 from ..security import require_roles
 from ..security import create_token, current_user, hash_password, verify_password
-from ..services.account_email import account_email_origin, send_account_email
+from ..services.account_email import account_email_origin, password_reset_html, send_account_email
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -81,12 +81,16 @@ def forgot_password(body: ForgotPasswordIn, background: BackgroundTasks, db: Ses
         user.password_reset_expires = now + RESET_LIFETIME
         email = user.email
         db.commit()
+        reset_url = f"{origin}/reset-password#token={token}"
         background.add_task(
             send_account_email, email, "Reset your OPS KE password",
-            "Set a new OPS KE password using this private link:\n"
-            f"{origin}/reset-password#token={token}\n\n"
-            "This link expires in 30 minutes. If you did not request a password reset, "
-            "you can ignore this email.",
+            "Reset your OPS KE password\n\n"
+            "We received a request to reset the password for your OPS KE account.\n"
+            "Use this private link to choose a new password:\n"
+            f"{reset_url}\n\n"
+            "This link expires in 30 minutes and can be used once. "
+            "If you didn’t request this, you can ignore this email. Your current password will keep working.",
+            password_reset_html(reset_url),
         )
     return {"message": "If an active account matches that email, we’ll send a password reset link."}
 

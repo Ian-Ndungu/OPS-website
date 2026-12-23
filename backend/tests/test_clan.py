@@ -174,6 +174,8 @@ def test_approval_emails_registration_invite(client, db, admins, monkeypatch, ma
     assert message["TrackClicks"] == message["TrackOpens"] == "disabled"
     invite_line, = [line for line in message["TextPart"].splitlines() if "#invite=" in line]
     assert invite_line.startswith("https://clan.example.com/register#invite=")
+    assert "Create my account" in message["HTMLPart"]
+    assert invite_line in message["HTMLPart"]
     token = invite_line.split("#invite=")[1]
     if expected == "unconfirmed":
         token = client.post(f"{path}/invite", headers=headers).json()["invite_token"]
@@ -237,6 +239,8 @@ def test_password_reset(client, db, monkeypatch):
 
     assert request(user.email).status_code == 202
     token = sent[-1][2].split("#token=")[1].splitlines()[0]
+    assert f'href="https://clan.example.com/reset-password#token={token}"' in sent[-1][3]
+    assert "30 minutes" in sent[-1][3]
     body = {"token": token, "password": "replacement123"}
     assert client.post(reset_path, json=body).status_code == 204
     assert client.post(reset_path, json=body).status_code == 400

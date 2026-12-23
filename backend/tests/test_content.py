@@ -165,3 +165,22 @@ def test_scheduling_publishes_when_due(db, admins):
     assert a.status == "scheduled" and ann.publish_due(db) == 0
     a.publish_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     assert ann.publish_due(db) == 1 and a.status == "published"
+
+
+
+def test_announcement_email_uses_branded_html_and_mailjet(db, admins, monkeypatch):
+    sent = []
+    monkeypatch.setattr(ann, "account_email_origin", lambda: "https://clan.example.com")
+    monkeypatch.setattr(ann, "send_account_email", lambda *args: sent.append(args))
+    user = make_user(db, "email-member@example.com")
+    post = ann.create(db, admins["content"], {
+        "title": "Scrim <update>", "category": "General",
+        "summary": 'Details <img src=x onerror="bad"> & schedule',
+        "content_html": "", "email_notify": True,
+    })
+    ann.publish(db, admins["content"], post)
+    email = next(message for message in sent if message[0] == user.email)
+    url = f"https://clan.example.com/announcements/{post.slug}"
+    assert url in email[2] and f'href="{url}"' in email[3]
+    assert "&lt;update&gt;" in email[3] and "<img src=x" not in email[3]
+    assert "Read clan update" in email[3] and "ONE TEAM. ONE MISSION." in email[3]

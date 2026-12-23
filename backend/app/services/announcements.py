@@ -13,6 +13,8 @@ from ..models.content import Announcement
 from ..models.core import Role, User
 from ..models.mythic import CohortMember
 from .common import audit, notify
+from .account_email import account_email_origin, send_account_email
+from .email_templates import announcement_html
 from .scrims import SignupSettings, save_signup_settings
 
 log = logging.getLogger(__name__)
@@ -127,13 +129,17 @@ def recipients(db: Session, target: dict) -> list[User]:
     return list(db.scalars(q))
 
 
-def _send_email(to: str, subject: str, body: str):
+def _send_email(to: str, subject: str, body: str, html: str):
+    if account_email_origin():
+        send_account_email(to, subject, body, html)
+        return
     if not settings.SMTP_HOST:
         log.info("SMTP not configured; skipping email to %s", to)
         return
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = settings.SMTP_FROM, to, subject
     msg.set_content(body)
+    msg.add_alternative(html, subtype="html")
     try:
         with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as s:
             s.starttls()
@@ -150,7 +156,10 @@ def _fanout(db: Session, a: Announcement):
     for u in recipients(db, a.target):
         notify(db, u.id, "announcement", a.title, a.summary, f"/announcements/{a.slug}")
         if a.email_notify:
-            _send_email(u.email, a.title, f"{a.summary}\n\nRead more: {settings.PUBLIC_BASE_URL}/announcements/{a.slug}")
+            origin = account_email_origin() or settings.PUBLIC_BASE_URL.rstrip("/")
+            url = f"{origin}/announcements/{a.slug}"
+            _send_email(u.email, a.title, f"{a.summary}\n\nRead more: {url}",
+                        announcement_html(a.title, a.summary, url))
     a.notified = True
 
 

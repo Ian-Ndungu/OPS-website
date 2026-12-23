@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmtDate, kes } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Badge, Empty, ErrorBox, Field, Spinner, useAsync } from '../components/ui'
@@ -78,7 +78,7 @@ function ScheduledScrim({ post }) {
 }
 
 export function Home() {
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
   const news = useAsync(() => api.get('/api/announcements/latest?limit=4'))
   const results = useAsync(() => api.get('/api/results?status=completed'))
   const next = useAsync(() => api.get('/api/announcements/next-scrim'))
@@ -94,10 +94,10 @@ export function Home() {
           <h1 id="home-heading" className="mt-4 text-balance font-display text-4xl font-extrabold leading-[.99] sm:text-6xl lg:text-7xl">Play together.<br />Rise together.</h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-[#bacacc] sm:text-lg">Find your squad, compete in clan scrims, and follow official tournament results from OPS KE.</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/join-clan" className="btn-primary !px-6 !py-3 text-base">Join clan</Link>
+            {ready && <Link to={user ? '/announcements?category=Scrims' : '/join-clan'} className="btn-primary !px-6 !py-3 text-base">{user ? 'Find a scrim' : 'Join clan'}</Link>}
             <Link to="/results" className="btn-ghost !px-6 !py-3 text-base">View results</Link>
           </div>
-          <p className="mt-5 text-sm text-[#bacacc]">Apply to join → Get an invite if approved → Create your account. <Link to="/clan-rules" className="font-semibold text-ops-link underline underline-offset-4">Read the clan rules</Link></p>
+          {ready && <p className="mt-5 text-sm text-[#bacacc]">{user ? 'Stay match-ready. Register for scrims, follow team updates, and represent OPS KE. ' : 'Apply to join → Get an invite if approved → Create your account. '}<Link to="/clan-rules" className="font-semibold text-ops-link underline underline-offset-4">Read the clan rules</Link></p>}
         </div>
       </section>
       <section className="space-y-5" aria-labelledby="next-scrim-heading">
@@ -155,7 +155,7 @@ export function Home() {
 }
 
 export function Login({ register = false }) {
-  const { login } = useAuth()
+  const { login, user, ready } = useAuth()
   const { hash, state } = useLocation()
   const invite = new URLSearchParams(hash.slice(1)).get('invite')
   const nav = useNavigate()
@@ -181,6 +181,8 @@ export function Login({ register = false }) {
     } catch (x) { setErr(x.message) }
     finally { setBusy(false) }
   }
+  if (!ready) return <Spinner />
+  if (user) return <Navigate to="/" replace />
   if (pending && register) return <AwaitingApproval username={f.gamer_tag} />
   if (register && !invite) return <section className="card mx-auto max-w-xl space-y-4"><h1 className="font-display text-3xl font-bold">Join OPSKe first</h1><p className="text-ops-mute">Apply to join the clan. If approved, an admin will send you a private link to create your website account.</p><Link to="/join-clan" className="btn-primary">Apply to join the clan</Link></section>
   return (

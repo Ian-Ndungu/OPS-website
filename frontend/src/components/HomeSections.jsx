@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { api, fmtDate } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { Empty, ErrorBox, Spinner, useAsync } from './ui'
 
 function SectionHeading({ eyebrow, title, children }) {
@@ -52,19 +53,28 @@ export function HomeActivity() {
 }
 
 export function HomeCommunity() {
+  const { user, ready } = useAuth()
+  if (!ready) return <Spinner />
   return <>
-    <section className="grid gap-8 rounded-[32px] bg-ops-accent p-6 text-ops-on-accent sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:items-center" aria-labelledby="join-clan-heading">
-      <div><p className="text-xs font-bold uppercase tracking-[0.18em]">Find your squad</p>
-        <h2 id="join-clan-heading" className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">Make your next move with OPSKe.</h2>
-        <p className="mt-4 max-w-[54ch] leading-relaxed">Ready to join the clan? Tell us about your game, your experience, and why you want to be part of the team. You can apply without creating a website account.</p>
-        <Link to="/join-clan" className="btn-ghost mt-6 !bg-ops-bg !text-white">Apply to join OPSKe <span aria-hidden="true">→</span></Link>
+    <section className="flex flex-col gap-8 rounded-[32px] bg-ops-accent p-6 text-ops-on-accent sm:p-10 lg:flex-row lg:items-center" aria-labelledby="clan-community-heading">
+      <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-[0.18em]">{user ? 'Your clan, your next match' : 'Find your squad'}</p>
+        <h2 id="clan-community-heading" className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">{user ? 'Represent OPSKe. Make every match count.' : 'Make your next move with OPSKe.'}</h2>
+        <p className="mt-4 max-w-[54ch] leading-relaxed">{user ? 'Keep up with the match schedule, register for the next competition, and check your scrim entries. Your next opportunity to play starts here.' : 'Ready to join the clan? Tell us about your game, your experience, and why you want to be part of the team. You can apply without creating a website account.'}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to={user ? '/tournaments' : '/join-clan'} className="btn-ghost !bg-ops-bg !text-white">{user ? 'Explore tournaments' : 'Apply to join OPSKe'} <span aria-hidden="true">→</span></Link>
+          {user && <Link to="/my-scrims" className="btn-ghost !bg-ops-bg !text-white">My scrim entries</Link>}
+        </div>
       </div>
-      <ol className="space-y-4 rounded-3xl bg-black/10 p-5 sm:p-6">
-        {[
+      <ol className="flex-1 space-y-4 rounded-3xl bg-black/10 p-5 sm:p-6">
+        {(user ? [
+          ['Stay informed', 'Check clan announcements for match times and team instructions.'],
+          ['Register to compete', 'Enter upcoming scrims or tournaments and follow your registration status.'],
+          ['Play for the team', 'Support your teammates, take part in Clan Wars, and uphold the clan rules.'],
+        ] : [
           ['Update your name', 'Add the clan tag to your in-game profile name.'],
           ['Show your profile', 'Upload a screenshot of your CODM account profile showing your updated in-game name and CODM UID.'],
           ['Send your request', 'Add your contact details and join message. An admin will review your application.'],
-        ].map(([title, detail], i) => <li key={title} className="flex items-start gap-3"><span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-bg font-bold text-white">{i + 1}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed">{detail}</p></div></li>)}
+        ]).map(([title, detail], i) => <li key={title} className="flex items-start gap-3"><span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ops-bg font-bold text-white">{i + 1}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed">{detail}</p></div></li>)}
       </ol>
     </section>
     <section className="card space-y-5" aria-labelledby="home-rules-heading">
@@ -74,10 +84,10 @@ export function HomeCommunity() {
     <section className="grid gap-6 lg:grid-cols-2" aria-label="About and community">
       <article className="card space-y-5">
         <SectionHeading eyebrow="About OPSKe" title="A place to play and belong." />
-        <p className="leading-relaxed text-ops-mute">OPSKe brings clan updates, official tournament results, and member services into one place. Follow the competition, keep up with your squad, and take the next step when you’re ready to join.</p>
+        <p className="leading-relaxed text-ops-mute">{user ? 'Follow clan updates, official tournament results, and member services in one place. Keep up with the competition and stay connected with your teammates.' : 'OPSKe brings clan updates, official tournament results, and member services into one place. Follow the competition, keep up with your squad, and take the next step when you’re ready to join.'}</p>
         <dl className="space-y-4 text-sm">
-          <div><dt className="font-semibold text-white">Games & divisions</dt><dd className="mt-1 text-ops-mute">See the games featured in our tournament results. Tell us your game and CODM UID when applying.</dd></div>
-          <div><dt className="font-semibold text-white">Before you apply</dt><dd className="mt-1 text-ops-mute">Have your updated in-game name, clan tag, profile screenshot, and contact details ready. Read the clan rules before sending your request.</dd></div>
+          <div><dt className="font-semibold text-white">Games & divisions</dt><dd className="mt-1 text-ops-mute">{user ? 'Follow CODM Battle Royale and multiplayer updates through clan announcements and official results.' : 'See the games featured in our tournament results. Tell us your game and CODM UID when applying.'}</dd></div>
+          <div><dt className="font-semibold text-white">{user ? 'Before your next match' : 'Before you apply'}</dt><dd className="mt-1 text-ops-mute">{user ? 'Check registration deadlines, confirm your entry status, and read the match instructions from clan leaders.' : 'Have your updated in-game name, clan tag, profile screenshot, and contact details ready. Read the clan rules before sending your request.'}</dd></div>
         </dl>
         <div className="flex flex-wrap gap-x-5 gap-y-2"><Link className="link inline-block py-2 text-sm font-semibold" to="/clan-rules">Read the clan rules</Link><Link className="link inline-block py-2 text-sm font-semibold" to="/results">Explore tournament results</Link></div>
       </article>
@@ -88,7 +98,7 @@ export function HomeCommunity() {
           <a className="btn-primary" href="https://www.tiktok.com/@opskegamer" target="_blank" rel="noopener noreferrer">Follow on TikTok <span aria-hidden="true">↗</span></a>
           <Link className="btn-ghost" to="/announcements">Clan announcements</Link>
         </div>
-        <p className="border-t border-ops-line pt-5 text-sm leading-relaxed text-ops-mute">Want to join the clan? Send an application so an admin can review your profile. No website account needed.</p>
+        <p className="border-t border-ops-line pt-5 text-sm leading-relaxed text-ops-mute">{user ? 'Check announcements regularly for team selections, match schedules, and updates from clan leaders.' : 'Want to join the clan? Send an application so an admin can review your profile. No website account needed.'}</p>
       </article>
     </section>
   </>

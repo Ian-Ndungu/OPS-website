@@ -157,13 +157,14 @@ export function SeasonStandings() {
 }
 
 export function ApplicationStatus() {
+  const { user, ready } = useAuth()
   const { hash } = useLocation()
   const token = new URLSearchParams(hash.slice(1)).get('status') || ''
   const info = useAsync(() => token ? api.post('/api/clan/application-status', { token }) : null, [token])
   const copy = { pending: 'An admin is reviewing your application.', approved: 'You have been approved. Your clan reviewer will share your private account invitation separately.', needs_information: 'Your reviewer needs more details. Contact the clan team using your existing conversation, or submit a new application with the requested details if you haven’t been contacted.', rejected: 'Your application was reviewed and was not approved.' }
   return <section className="card mx-auto max-w-xl space-y-5"><Heading>Clan application status</Heading>
     {!token ? <p>Open the private status link you received when submitting your application.</p> : info.loading ? <Spinner /> : info.error ? <ErrorBox message={info.error} /> : info.data && <><Badge>{info.data.status}</Badge><p>{copy[info.data.status]}</p>{info.data.public_note && <p className="tile whitespace-pre-wrap">{info.data.public_note}</p>}</>}
-    <Link className="link" to="/join-clan">Back to Join clan</Link>
+    {ready && <Link className="link" to={user ? '/announcements' : '/join-clan'}>{user ? 'Clan announcements' : 'Back to Join clan'}</Link>}
   </section>
 }
 

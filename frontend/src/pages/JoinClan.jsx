@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
-import { ErrorBox, Field } from '../components/ui'
+import { useAuth } from '../lib/auth'
+import { ErrorBox, Field, Spinner } from '../components/ui'
 
 function FormSection({ number, title, children }) {
   return <fieldset className="space-y-4 border-t border-ops-line pt-4">
@@ -44,6 +45,22 @@ function ApplicationReceipt({ receipt }) {
 }
 
 export default function JoinClan() {
+  const { user, ready } = useAuth()
+  if (!ready) return <Spinner />
+  if (user) return <section className="mx-auto max-w-2xl space-y-5 rounded-[28px] border border-ops-line bg-ops-card p-6 sm:p-9">
+    <p className="text-sm font-semibold text-ops-link">OPS KE member area</p>
+    <h1 className="font-display text-3xl font-extrabold">Ready for your next match, {user.gamer_tag}?</h1>
+    <p className="text-ops-mute">Find the next scrim, check your entries, or register for an upcoming tournament.</p>
+    <div className="flex flex-wrap gap-3">
+      <Link className="btn-primary" to="/announcements?category=Scrims">Find a scrim</Link>
+      <Link className="btn-ghost" to="/my-scrims">My scrim entries</Link>
+      <Link className="btn-ghost" to="/tournaments">Tournaments</Link>
+    </div>
+  </section>
+  return <ClanApplication />
+}
+
+function ClanApplication() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState(null)

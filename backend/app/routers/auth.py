@@ -162,3 +162,22 @@ def review_account(user_id: int, body: AccountReview,
     user.account_status = "active" if body.approved else "rejected"
     db.commit()
     return {"id": user.id, "status": user.account_status}
+
+
+class ModeratorRoleIn(BaseModel):
+    role: Literal["member", "moderator"]
+
+
+@router.put("/admin/accounts/{user_id}/moderator")
+def set_moderator(user_id: int, body: ModeratorRoleIn,
+                  admin: User = Depends(require_roles(Role.super_admin)), db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.id == user_id).with_for_update())
+    if not user:
+        raise HTTPException(404, "Account not found")
+    if user.id == admin.id or user.role not in {Role.member.value, Role.moderator.value}:
+        raise HTTPException(403, "This control manages member and moderator roles only.")
+    if user.account_status != "active":
+        raise HTTPException(409, "Approve the account before assigning a moderator role.")
+    user.role = body.role
+    db.commit()
+    return {"id": user.id, "role": user.role}

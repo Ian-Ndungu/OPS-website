@@ -14,7 +14,7 @@ from ..services import results
 from ..services.scrims import SignupSettings, save_signup_settings
 
 router = APIRouter(prefix="/api/community", tags=["community"])
-staff = require_roles(Role.clan_verifier, Role.content_admin, Role.results_admin)
+staff = require_roles(Role.clan_verifier, Role.content_admin, Role.results_admin, Role.moderator)
 editor = require_roles(Role.content_admin)
 
 

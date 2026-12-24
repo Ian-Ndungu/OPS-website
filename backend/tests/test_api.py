@@ -415,3 +415,33 @@ def test_announcement_saves_scrim_registration_settings_together(client, admins,
     changed["scrim_signup"]["capacity"] = 3
     assert client.patch(f"{base}/{aid}", headers=header, json=changed).status_code == 200
     assert db.get(ScrimSignupSettings, aid).capacity == 3
+
+
+def test_moderator_permissions(client, db, admins):
+    from app.models.core import Role
+
+    moderator = make_user(db, "moderator@example.com", Role.moderator.value)
+    headers = auth(moderator)
+    admin = make_user(db, "super@example.com", Role.super_admin.value)
+    member = make_user(db, "candidate@example.com")
+    role_path = f"/api/auth/admin/accounts/{member.id}/moderator"
+    assert client.put(role_path, headers=headers, json={"role": "moderator"}).status_code == 403
+    assert client.put(role_path, headers=auth(admin), json={"role": "moderator"}).status_code == 200
+    assert client.put(role_path, headers=auth(admin), json={"role": "super_admin"}).status_code == 422
+    assert client.put(role_path, headers=auth(admin), json={"role": "member"}).status_code == 200
+    for path in ("/api/mythic/admin/overview", "/api/auth/admin/accounts", "/api/clan/admin/requests"):
+        assert client.get(path, headers=headers).status_code == 403
+
+    base = "/api/admin/announcements"
+    body = {"title": "Moderator scrim", "category": "Scrims", "summary": "Competition news",
+            "content_html": "", "target": {"audience": "everyone"}}
+    created = client.post(base, headers=headers, json=body)
+    assert created.status_code == 200
+    aid = created.json()["id"]
+    assert client.post(f"{base}/{aid}/publish", headers=headers, json={}).status_code == 200
+    assert client.patch(f"{base}/{aid}", headers=headers, json={"category": "Mythic Circle"}).status_code == 403
+    assert client.post(base, headers=headers, json=body | {"target": {"audience": "mythic"}}).status_code == 403
+    finance = client.post(base, headers=auth(admin), json=body | {"category": "Mythic Circle"}).json()["id"]
+    assert client.patch(f"{base}/{finance}", headers=headers, json={"title": "Changed"}).status_code == 403
+    assert [row["id"] for row in client.get(base, headers=headers).json()] == [aid]
+    assert client.get("/api/tournament-registration/admin/events/99999", headers=headers).status_code == 404

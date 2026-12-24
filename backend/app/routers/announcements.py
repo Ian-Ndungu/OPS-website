@@ -15,7 +15,7 @@ from ..services.scrims import SignupSettings
 from .media import save_public_image
 
 router = APIRouter(prefix="/api", tags=["announcements"])
-admin_dep = require_roles(Role.content_admin, Role.finance_admin)
+admin_dep = require_roles(Role.content_admin, Role.finance_admin, Role.moderator)
 
 
 def run(db: Session, fn, *a, **kw):
@@ -161,8 +161,11 @@ def _get(db: Session, aid: int) -> Announcement:
 
 
 @router.get("/admin/announcements")
-def admin_list(status: str | None = None, _: User = Depends(admin_dep), db: Session = Depends(get_db)):
+def admin_list(status: str | None = None, admin: User = Depends(admin_dep), db: Session = Depends(get_db)):
     q = select(Announcement).order_by(Announcement.id.desc())
+    if admin.role == Role.moderator.value:
+        q = q.where(Announcement.category.in_(svc.MODERATOR_CATEGORIES),
+                    Announcement.target["audience"].as_string().in_(svc.MODERATOR_AUDIENCES))
     if status:
         q = q.where(Announcement.status == status)
     rows = db.execute(q.add_columns(ScrimSignupSettings).outerjoin(

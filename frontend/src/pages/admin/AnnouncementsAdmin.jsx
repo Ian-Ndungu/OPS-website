@@ -18,6 +18,8 @@ export default function AnnouncementsAdmin() {
   const [form, setForm] = useState(null)
   const [when, setWhen] = useState('')
   const [uploading, setUploading] = useState(false)
+  const moderator = hasRole('moderator') && !hasRole('super_admin')
+  const categories = moderator ? ['Scrims', 'Tournament Updates'] : cats.data
   const finance = hasRole('finance_admin')
 
   const edit = (a) => setForm({ ...blank(), scrim_at: eatInput(a.scrim?.at), scrim_mode: a.scrim?.mode || '', scrim_deadline: eatInput(a.scrim_signup?.deadline), scrim_capacity: a.scrim_signup?.capacity ?? '', scrim_signup_open: a.scrim?.signup_open == null ? '' : String(a.scrim.signup_open), id: a.id, title: a.title, category: a.category, summary: a.summary, content_html: a.content_html, image_path: a.image_path ?? undefined, pinned: a.pinned, featured: a.featured, email_notify: false, target: a.target || blank().target })
@@ -70,7 +72,7 @@ export default function AnnouncementsAdmin() {
       {node}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-white">Announcements</h1>
-        <button className="btn-primary" onClick={() => setForm(blank())}>New announcement</button>
+        <button className="btn-primary" onClick={() => setForm({ ...blank(), category: moderator ? 'Scrims' : 'General' })}>New announcement</button>
       </div>
       <select className="input max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>
         <option value="">All</option>{['draft', 'scheduled', 'published', 'archived'].map((s) => <option key={s}>{s}</option>)}
@@ -98,7 +100,7 @@ export default function AnnouncementsAdmin() {
           <div className="space-y-3">
             <Field label="Title"><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Category"><select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{cats.data?.map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label="Category"><select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{categories?.map((c) => <option key={c}>{c}</option>)}</select></Field>
               <Field label="Featured image (up to 5 MB)"><input disabled={uploading} className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files[0] && upload(e.target.files[0]).catch((x) => toast(x.message, true))} /></Field>
             </div>
             {form.category === 'Scrims' && <fieldset className="rounded-2xl border border-ops-line p-4">

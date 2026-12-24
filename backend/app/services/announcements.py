@@ -65,7 +65,19 @@ def check_target_permission(admin: User, target: dict):
         raise AnnouncementError("Only finance administrators can send Mythic Circle or cohort notices", 403)
 
 
+MODERATOR_CATEGORIES = {"Scrims", "Tournament Updates"}
+MODERATOR_AUDIENCES = {"everyone", "verified", "divisions"}
+
+
+def check_moderator_access(admin, category, target):
+    if admin.role == Role.moderator.value and (
+            category not in MODERATOR_CATEGORIES or
+            target.get("audience", "everyone") not in MODERATOR_AUDIENCES):
+        raise AnnouncementError("Moderators can manage scrim and tournament announcements only.", 403)
+
+
 def create(db: Session, admin: User, data: dict) -> Announcement:
+    check_moderator_access(admin, data["category"], data.get("target") or {})
     if data["category"] not in CATEGORIES:
         raise AnnouncementError("Unknown category")
     target = data.get("target") or {"audience": "everyone"}
@@ -87,6 +99,8 @@ def create(db: Session, admin: User, data: dict) -> Announcement:
 
 
 def update(db: Session, admin: User, a: Announcement, data: dict) -> Announcement:
+    check_moderator_access(admin, a.category, a.target or {})
+    check_moderator_access(admin, data.get("category") or a.category, data.get("target") or a.target or {})
     if a.status == "archived":
         raise AnnouncementError("Archived announcements cannot be edited", 409)
     if "target" in data and data["target"]:
@@ -164,6 +178,7 @@ def _fanout(db: Session, a: Announcement):
 
 
 def publish(db: Session, admin: User, a: Announcement, when: datetime | None = None):
+    check_moderator_access(admin, a.category, a.target or {})
     if a.status == "archived":
         raise AnnouncementError("Archived announcements cannot be published", 409)
     check_target_permission(admin, a.target)
@@ -190,6 +205,7 @@ def publish_due(db: Session) -> int:
 
 
 def unpublish(db: Session, admin: User, a: Announcement):
+    check_moderator_access(admin, a.category, a.target or {})
     if a.status != "published":
         raise AnnouncementError("Announcement is not published", 409)
     a.status = "draft"
@@ -197,6 +213,7 @@ def unpublish(db: Session, admin: User, a: Announcement):
 
 
 def archive(db: Session, admin: User, a: Announcement):
+    check_moderator_access(admin, a.category, a.target or {})
     a.status = "archived"
     audit(db, admin.id, "announcement.archived", "announcement", a.id)
 
@@ -211,7 +228,7 @@ def visible_query(user: User | None, db: Session):
 
 
 def _visible_to(db: Session, a: Announcement, user: User) -> bool:
-    if user.role in {r.value for r in Role if r != Role.member}:
+    if user.role in {r.value for r in Role if r not in {Role.member, Role.moderator}}:
         return True
     t = a.target or {"audience": "everyone"}
     aud = t.get("audience", "everyone")

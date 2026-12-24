@@ -13,8 +13,8 @@ from ..services import results as svc
 from .media import save_public_image
 
 router = APIRouter(prefix="/api", tags=["results"])
-editor = require_roles(Role.content_admin, Role.results_admin)
-publisher = require_roles(Role.results_admin)
+editor = require_roles(Role.content_admin, Role.results_admin, Role.moderator)
+publisher = require_roles(Role.results_admin, Role.moderator)
 
 
 def run(db: Session, fn, *a, **kw):
@@ -153,7 +153,7 @@ def update_match(tid: int, match_no: int, body: MatchIn, admin: User = Depends(e
 def _guard_correction(db: Session, tid: int, admin: User):
     """Only results admins may alter already-published results."""
     t = db.get(Tournament, tid)
-    if t and t.pub_status == "published" and admin.role not in {Role.results_admin.value, Role.super_admin.value}:
+    if t and t.pub_status == "published" and admin.role not in {Role.results_admin.value, Role.super_admin.value, Role.moderator.value}:
         raise HTTPException(403, "Only results administrators can correct published results")
 
 
@@ -180,7 +180,7 @@ class StatusIn(BaseModel):
 
 @router.post("/admin/results/{tid}/status")
 def set_status(tid: int, body: StatusIn, admin: User = Depends(editor), db: Session = Depends(get_db)):
-    can_publish = admin.role in {Role.results_admin.value, Role.super_admin.value}
+    can_publish = admin.role in {Role.results_admin.value, Role.super_admin.value, Role.moderator.value}
     t = run(db, svc.transition, admin, tid, body.status, can_publish=can_publish)
     return {"pub_status": t.pub_status}
 

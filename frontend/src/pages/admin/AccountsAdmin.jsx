@@ -56,6 +56,13 @@ export default function AccountsAdmin() {
             <button className="btn-primary" disabled={busy} onClick={() => review(account.id, true)}>Approve account</button>
             <button className="btn-ghost" disabled={busy} onClick={() => review(account.id, false)}>Reject</button>
           </>}
+          {user?.role === 'super_admin' && account.status === 'active' && ['member', 'moderator'].includes(account.role) &&
+            <button className="btn-ghost" disabled={busy} onClick={() => {
+              const role = account.role === 'moderator' ? 'member' : 'moderator'
+              if (window.confirm(`Change ${account.email} to ${role}? Moderators can manage scrims and tournaments.`)) {
+                update(() => api.put(`/api/auth/admin/accounts/${account.id}/moderator`, { role }))
+              }
+            }}>{account.role === 'moderator' ? 'Remove moderator role' : 'Make moderator'}</button>}
           {user?.role === 'super_admin' && account.role === 'member' &&
             <button className="btn-ghost" disabled={busy} onClick={() => remove(account)}>Delete account</button>}
         </div>

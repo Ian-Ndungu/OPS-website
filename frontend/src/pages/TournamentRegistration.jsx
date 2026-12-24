@@ -193,7 +193,7 @@ function MatchList({ entries, onSelect }) {
 
 export function TournamentOrganizer() {
   const { hasRole } = useAuth()
-  return hasRole('clan_verifier', 'results_admin') ? <OrganizerPanel /> : <ErrorBox message="Only tournament organizers can manage entries." />
+  return hasRole('clan_verifier', 'results_admin', 'moderator') ? <OrganizerPanel /> : <ErrorBox message="Only tournament organizers can manage entries." />
 }
 
 function OrganizerPanel() {

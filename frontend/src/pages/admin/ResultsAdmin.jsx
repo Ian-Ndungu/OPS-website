@@ -54,7 +54,7 @@ function Manage({ id, teams, onClose }) {
   const act = useAction(() => { t.reload(); revs.reload() }, toast)
   const [form, setForm] = useState(null) // {editing:matchNo|null, ...}
   const d = t.data
-  const canPublish = hasRole('results_admin')
+  const canPublish = hasRole('results_admin', 'moderator')
   const published = d?.pub_status === 'published'
 
   const startNew = () => {

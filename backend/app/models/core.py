@@ -15,6 +15,7 @@ def utcnow():
 
 class Role(str, enum.Enum):
     member = "member"
+    moderator = "moderator"
     content_admin = "content_admin"      # announcements, results drafts
     results_admin = "results_admin"      # publish results
     clan_verifier = "clan_verifier"      # clan verification reviews

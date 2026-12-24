@@ -17,7 +17,7 @@ from ..security import current_user, optional_user, require_roles
 from .media import save_public_image
 
 router = APIRouter(prefix="/api/tournament-registration", tags=["tournament registration"])
-organizer = require_roles(Role.clan_verifier, Role.results_admin)
+organizer = require_roles(Role.clan_verifier, Role.results_admin, Role.moderator)
 
 
 def as_utc(value):

@@ -126,7 +126,7 @@ export function SiteLayout() {
               <>
                 <Bell key={key} />
                 <Link className="btn-primary !px-2.5 sm:!px-5" to="/dashboard">Dashboard</Link>
-                {isStaff && <Link className="btn-ghost hidden xl:inline-flex" to="/admin/mythic-circle">Admin</Link>}
+                {isStaff && <Link className="btn-ghost hidden xl:inline-flex" to={user.role === 'moderator' ? '/admin/tournament-registration' : '/admin/mythic-circle'}>Admin</Link>}
                 <button type="button" className="btn-ghost hidden xl:inline-flex" onClick={signOut}>Log out</button>
               </>
             ) : (
@@ -147,7 +147,7 @@ export function SiteLayout() {
               {user && <>
                 <NavLink className={linkCls} to="/dashboard" end onClick={() => setMenu(false)}>My dashboard</NavLink>
                 <NavLink className={linkCls} to="/dashboard/mythic-circle" onClick={() => setMenu(false)}>My circle</NavLink>
-                {isStaff && <NavLink className={linkCls} to="/admin/mythic-circle" onClick={() => setMenu(false)}>Admin</NavLink>}
+                {isStaff && <NavLink className={linkCls} to={user.role === 'moderator' ? '/admin/tournament-registration' : '/admin/mythic-circle'} onClick={() => setMenu(false)}>Admin</NavLink>}
                 <button type="button" className="min-h-11 rounded-full px-3 text-left text-sm font-medium text-ops-mute hover:bg-ops-raised" onClick={() => { setMenu(false); signOut() }}>Log out</button>
               </>}
             </div>
@@ -162,9 +162,9 @@ export function SiteLayout() {
 }
 
 export const ADMIN_NAV = [
-  { to: '/admin/tournament-registration', label: 'Tournament registration', roles: ['clan_verifier', 'results_admin'] },
+  { to: '/admin/tournament-registration', label: 'Tournament registration', roles: ['moderator', 'clan_verifier', 'results_admin'] },
   { to: '/admin/roster', label: 'Clan roster', roles: ['clan_verifier'] },
-  { to: '/admin/community', label: 'Community', roles: ['clan_verifier', 'content_admin', 'results_admin'] },
+  { to: '/admin/community', label: 'Community', roles: ['moderator', 'clan_verifier', 'content_admin', 'results_admin'] },
   { to: '/admin/clan-requests', label: 'Clan join requests', roles: ['clan_verifier'] },
   { to: '/admin/accounts', label: 'Website accounts', roles: ['clan_verifier'] },
   { to: '/admin/mythic-circle', label: 'Mythic Circle', end: true, roles: ['finance_admin', 'clan_verifier'] },
@@ -172,8 +172,8 @@ export const ADMIN_NAV = [
   { to: '/admin/mythic-circle/cohorts', label: 'Cohorts', roles: ['finance_admin'] },
   { to: '/admin/mythic-circle/contributions', label: 'Contributions', roles: ['finance_admin'] },
   { to: '/admin/mythic-circle/payouts', label: 'Payouts', roles: ['finance_admin'] },
-  { to: '/admin/results', label: 'Tournament Results', roles: ['content_admin', 'results_admin'] },
-  { to: '/admin/announcements', label: 'Announcements', roles: ['content_admin', 'finance_admin'] },
+  { to: '/admin/results', label: 'Tournament Results', roles: ['content_admin', 'results_admin', 'moderator'] },
+  { to: '/admin/announcements', label: 'Announcements', roles: ['moderator', 'content_admin', 'finance_admin'] },
 ]
 
 export function AdminLayout() {

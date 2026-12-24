@@ -66,4 +66,4 @@ export const kes = (n) => `KSh ${Number(n || 0).toLocaleString('en-KE')}`
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 export const label = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
-export const STAFF = ['content_admin', 'results_admin', 'clan_verifier', 'finance_admin', 'super_admin']
+export const STAFF = ['moderator', 'content_admin', 'results_admin', 'clan_verifier', 'finance_admin', 'super_admin']

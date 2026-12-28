@@ -76,7 +76,6 @@ export default function AppLoader({ children }) {
             {[0, 1, 2, 3, 4, 5, 6].map(i => <path key={i} transform={`translate(${i * -14} ${i * 10}) scale(${1 + i * .04})`} d="M-80 280C90 100 210 500 400 230S700 100 850 260 1120 70 1150 240M-90 520C100 300 290 660 490 430S800 340 1110 480" />)}
           </svg>
         </div>
-        <span className="deployment-mark deployment-mark-tl" aria-hidden="true">OPS KE / BR DIVISION</span>
         <span className="deployment-mark deployment-mark-tr" aria-hidden="true">MEMBER OPERATIONS</span>
         <div className="deployment-core">
           <motion.div className="deployment-radar" aria-hidden="true" exit={reduce ? { opacity: 0 } : { opacity: 0, scale: .85 }} transition={{ duration: .2 }}>

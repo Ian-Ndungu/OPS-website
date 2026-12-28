@@ -1,4 +1,5 @@
 import React from 'react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/bricolage-grotesque'
@@ -21,11 +22,13 @@ import PasswordRecovery from './pages/PasswordRecovery'
 import MemberDashboard from './pages/MemberDashboard'
 import AuditTrail from './pages/admin/AuditTrail'
 
+const loadMotionFeatures = () => import('./lib/motionFeatures').then(module => module.default)
+
 /* In the existing OPS app: mount these <Route>s inside your router and reuse your layouts. */
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AuthProvider>
+      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider>
         <Routes>
           <Route element={<SiteLayout />}>
             <Route path="/" element={<Home />} />
@@ -66,7 +69,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/announcements" element={<AnnouncementsAdmin />} />
           </Route>
         </Routes>
-      </AuthProvider>
+      </AuthProvider></LazyMotion></MotionConfig>
     </BrowserRouter>
   </React.StrictMode>,
 )

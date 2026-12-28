@@ -8,6 +8,7 @@ import { FeaturedHighlight, ScrimSignup } from './Community'
 import AwaitingApproval from './AwaitingApproval'
 import MemberAccess from '../components/MemberAccess'
 import SeatRing from '../components/SeatRing'
+import { HeroFrame } from '../components/Motion'
 import { HomeActivity, HomeCommunity } from '../components/HomeSections'
 
 const CAT_TONE = { 'Important Notices': 'tone-bad', Maintenance: 'tone-warn', 'Tournament Updates': 'tone-info', 'Mythic Circle': 'tone-ok' }
@@ -87,11 +88,11 @@ export function Home() {
   const [lead, ...rest] = news.data || []
   return (
     <div className="space-y-16">
-      <section className="home-arena relative isolate overflow-hidden rounded-[30px] border border-ops-line bg-ops-card px-6 py-12 text-white sm:px-12 sm:py-16" aria-labelledby="home-heading">
+      <HeroFrame className="home-arena relative isolate overflow-hidden rounded-[30px] border border-ops-line bg-ops-card px-6 py-12 text-white sm:px-12 sm:py-16" aria-labelledby="home-heading">
         <svg className="pointer-events-none absolute -right-20 top-1/2 -z-10 w-[34rem] max-w-none -translate-y-1/2 text-ops-link opacity-15 sm:right-0" viewBox="0 0 480 480" fill="none" aria-hidden="true"><path d="M240 25 455 160v160L240 455 25 320V160L240 25Z M240 65 415 175v130L240 415 65 305V175L240 65Z M240 110 370 190v100l-130 80-130-80V190l130-80Z" stroke="currentColor"/><circle cx="240" cy="240" r="67" stroke="currentColor" strokeDasharray="5 8"/><path d="M240 152v176m-88-88h176" stroke="currentColor"/></svg>
         <div className="max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-[.24em] text-ops-link">OPS KE / Call of Duty: Mobile</p>
-          <h1 id="home-heading" className="mt-4 text-balance font-display text-4xl font-extrabold leading-[.99] sm:text-6xl lg:text-7xl">Play together.<br />Rise together.</h1>
+          <h1 id="home-heading" className="mt-4 text-balance font-display text-4xl font-extrabold leading-[.99] sm:text-6xl lg:text-7xl"><span className="hero-line">Play together.</span><span className="hero-line">Rise together.</span></h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-[#bacacc] sm:text-lg">Find your squad, compete in clan scrims, and follow official tournament results from OPS KE.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             {ready && <Link to={user ? '/announcements?category=Scrims' : '/join-clan'} className="btn-primary !px-6 !py-3 text-base">{user ? 'Find a scrim' : 'Join clan'}</Link>}
@@ -99,7 +100,7 @@ export function Home() {
           </div>
           {ready && <p className="mt-5 text-sm text-[#bacacc]">{user ? 'Stay match-ready. Register for scrims, follow team updates, and represent OPS KE. ' : 'Apply to join → Get an invite if approved → Create your account. '}<Link to="/clan-rules" className="font-semibold text-ops-link underline underline-offset-4">Read the clan rules</Link></p>}
         </div>
-      </section>
+      </HeroFrame>
       <section className="space-y-5" aria-labelledby="next-scrim-heading">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-xs uppercase tracking-[.2em] text-ops-link">Match desk</p><h2 id="next-scrim-heading" className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">Next scrim</h2></div><Link className="btn-ghost" to="/announcements?category=Scrims">All scrim updates</Link></div>
         {next.loading ? <Spinner /> : next.data?.scrim ? <ScheduledScrim post={next.data} /> : <div className="space-y-4">

@@ -94,10 +94,6 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 
 .home-arena { background-image: radial-gradient(ellipse at 91% 42%, rgb(var(--accent) / 0.16), transparent 50%); }
 
-@keyframes page-arrive {
-  from { opacity: 0; translate: 0 10px; }
-  to { opacity: 1; translate: 0 0; }
-}
 @keyframes panel-arrive {
   from { opacity: 0; scale: .98; translate: 0 5px; }
   to { opacity: 1; scale: 1; translate: 0 0; }
@@ -108,20 +104,6 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  main > * {
-    animation: page-arrive 380ms cubic-bezier(.2,.7,.2,1) backwards;
-  }
-  main .card, main .tile, main article {
-    animation: page-arrive 420ms cubic-bezier(.2,.7,.2,1) backwards;
-  }
-  main li:nth-child(2) > .card, main li.card:nth-child(2),
-  main article:nth-child(2) { animation-delay: 35ms; }
-  main li:nth-child(3) > .card, main li.card:nth-child(3),
-  main article:nth-child(3) { animation-delay: 70ms; }
-  .motion-panel {
-    transform-origin: top right;
-    animation: panel-arrive 180ms cubic-bezier(.2,.7,.2,1) backwards;
-  }
   .motion-overlay { animation: overlay-arrive 160ms ease-out backwards; }
   .motion-dialog { animation: panel-arrive 220ms cubic-bezier(.2,.7,.2,1) backwards; }
   .btn-primary, .btn-ghost, .btn-danger,
@@ -151,4 +133,89 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
     translate: 0 -3px;
     box-shadow: 0 10px 24px rgb(var(--bg) / .18);
   }
+}
+
+
+/* Motion uses the site palette, with restrained amber focus and tactical accents. */
+.hero-ambient {
+  position: absolute;
+  inset: -60px -40px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 85% 45%, rgb(var(--accent) / .12), transparent 56%);
+}
+.hero-line { display: block; }
+.nav-motion { position: relative; }
+.nav-motion::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 25%;
+  right: 25%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(var(--accent));
+  transform: scaleX(0);
+  transition: transform 200ms ease;
+}
+.nav-motion[aria-current='page']::after { transform: scaleX(1); }
+.ops-loader-ring {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgb(var(--line));
+  border-top-color: rgb(var(--accent));
+  border-right-color: rgb(var(--accent));
+  border-radius: 50%;
+}
+.ops-skeleton { position: relative; overflow: hidden; }
+.ops-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, rgb(var(--ink) / .06) 50%, transparent 85%);
+  transform: translateX(-100%);
+}
+.player-card { position: relative; border: 1px solid rgb(var(--line)); }
+.player-card::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: -1px;
+  width: 2px;
+  background: rgb(var(--accent));
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 220ms ease;
+}
+.player-card:focus-within::before { transform: scaleY(1); }
+.ranking-top { background: rgb(var(--accent) / .035); }
+.ranking-top-1 td:first-child { color: rgb(var(--accent)); box-shadow: inset 2px 0 rgb(var(--accent)); }
+.ranking-top td { transition: background-color 180ms ease; }
+@keyframes hero-reveal {
+  from { opacity: 0; transform: translateY(18px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ops-scan { to { transform: translateX(100%); } }
+@keyframes ops-loading { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .home-arena .font-mono { animation: hero-reveal 550ms 60ms both; }
+  .hero-line { animation: hero-reveal 650ms cubic-bezier(.2,.7,.2,1) both; }
+  .hero-line:first-child { animation-delay: 140ms; }
+  .hero-line:nth-child(2) { animation-delay: 240ms; }
+  .home-arena h1 + p { animation: hero-reveal 600ms 320ms both; }
+  .home-arena h1 + p + div { animation: hero-reveal 600ms 400ms backwards; }
+  .ops-loader-ring { animation: ops-loading 1.4s linear infinite; }
+  .ops-skeleton::after { animation: ops-scan 1.8s ease-in-out infinite; }
+  a img { transition: transform 450ms cubic-bezier(.2,.7,.2,1), opacity 250ms ease; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  a.group:hover img { transform: scale(1.025); }
+  .player-card { transition: border-color 220ms ease, box-shadow 220ms ease; }
+  .player-card:hover { border-color: rgb(var(--accent) / .45); box-shadow: 0 8px 24px rgb(var(--bg) / .16); }
+  .player-card:hover::before { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-motion::after, .player-card::before { transition: none; }
 }

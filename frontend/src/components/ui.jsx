@@ -1,3 +1,5 @@
+import * as motion from 'motion/react-m'
+import { Counter } from './Motion'
 import { useCallback, useEffect, useState } from 'react'
 
 export function useAsync(fn, deps = []) {
@@ -14,7 +16,10 @@ export function useAsync(fn, deps = []) {
 
 export const Spinner = () => (
   <div className="space-y-3 py-6" role="status" aria-label="Loading">
-    {[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded-full bg-ops-raised" style={{ width: `${w}%` }} />)}
+    <div className="ops-loader mb-4 flex items-center gap-3" aria-hidden="true">
+      <span className="ops-loader-ring" /><span className="font-display text-xs font-bold tracking-[.2em] text-ops-link">OPS KE</span>
+    </div>
+    {[70, 90, 55].map((w) => <div key={w} className="ops-skeleton h-4 rounded-full bg-ops-raised" style={{ width: `${w}%` }} />)}
   </div>
 )
 export const ErrorBox = ({ message }) => message ? <div role="alert" className="tone-bad rounded-2xl p-4 text-sm font-medium">{message}</div> : null
@@ -24,7 +29,7 @@ export function Progress({ value, max = 100 }) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0))
   return (
     <div className="h-3 w-full overflow-hidden rounded-full bg-ops-raised" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-ops-accent transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      <motion.div className="h-full origin-left rounded-full bg-ops-accent" initial={{ scaleX: 0 }} whileInView={{ scaleX: pct / 100 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 120, damping: 25 }} />
     </div>
   )
 }
@@ -49,7 +54,7 @@ export const Badge = ({ children, status }) => (
 export const Stat = ({ title, value, hint }) => (
   <div className="tile">
     <div className="text-sm font-medium text-ops-mute">{title}</div>
-    <div className="num mt-1 font-display text-3xl font-bold text-white">{value}</div>
+    <div className="num mt-1 font-display text-3xl font-bold text-white"><Counter value={value} /></div>
     {hint && <div className="mt-1 text-xs leading-snug text-ops-mute">{hint}</div>}
   </div>
 )

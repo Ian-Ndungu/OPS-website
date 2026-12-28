@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Counter } from '../components/Motion'
 import { api, label } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MemberLoginLink } from '../components/MemberAccess'
@@ -120,7 +121,7 @@ function LeaderRoster() {
     <Heading>Clan roster</Heading>
     <p className="text-ops-mute">See approved clan members and existing verified members. Website account status is separate from clan membership.</p>
     {roster.data && <dl className="grid gap-3 sm:grid-cols-3">
-      {[['Clan members', members.length], ['Active accounts', members.filter(p => p.account_status === 'active').length], ['No website account', members.filter(p => p.account_status === 'not_registered').length]].map(([title, count]) => <div key={title} className="tile"><dt className="text-sm text-ops-mute">{title}</dt><dd className="mt-1 font-display text-2xl font-bold">{count}</dd></div>)}
+      {[['Clan members', members.length], ['Active accounts', members.filter(p => p.account_status === 'active').length], ['No website account', members.filter(p => p.account_status === 'not_registered').length]].map(([title, count]) => <div key={title} className="tile"><dt className="text-sm text-ops-mute">{title}</dt><dd className="mt-1 font-display text-2xl font-bold"><Counter value={count} /></dd></div>)}
     </dl>}
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Find a member"><input className="input" placeholder="Gamer tag, CODM UID, game or division" value={search} onChange={e => setSearch(e.target.value)} /></Field>
@@ -133,7 +134,7 @@ function LeaderRoster() {
       setNotice('Member information saved.')
       roster.reload()
     }} />}
-    {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map(p => <li className="card space-y-3" key={p.application_id ? `app-${p.application_id}` : `account-${p.account_id}`}>
+    {roster.loading ? <Spinner /> : displayed.length ? <ul className="grid gap-4 xl:grid-cols-2">{displayed.map(p => <li className="player-card card space-y-3" key={p.application_id ? `app-${p.application_id}` : `account-${p.account_id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">{p.gamer_tag}</h2><Badge>{accountLabel(p.account_status)}</Badge></div>
       <dl className="grid grid-cols-2 gap-3 text-sm">{[['CODM UID', p.player_id], ['Game', p.game], ['Division', p.division], ['Clan tag', p.clan_tag], ['Website role', p.role && label(p.role)], ['Clan approved', p.approved_at && eat.format(new Date(p.approved_at)) + ' EAT']].map(([title, value]) => <div key={title}><dt className="text-ops-mute">{title}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl>
       <button type="button" className="btn-ghost" onClick={() => { setNotice(''); setEditing(p) }}>Edit member</button>

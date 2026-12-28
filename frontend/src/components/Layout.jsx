@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, fmtDate } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { MotionPage } from './Motion'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -64,8 +67,8 @@ function Bell() {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
         {unread > 0 && <span className="num absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ops-accent px-1 text-xs font-bold text-ops-on-accent">{unread > 99 ? '99+' : unread}</span>}
       </button>
-      {open && (
-        <div id={panelId} role="region" aria-label="Notifications" className="motion-panel absolute inset-x-2 top-full z-40 mt-2 max-h-[min(65dvh,32rem)] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl bg-ops-card p-2 shadow-lg shadow-black/15 ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80 sm:shadow-xl">
+      <AnimatePresence>{open && (
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16 }} id={panelId} role="region" aria-label="Notifications" className="motion-panel absolute inset-x-2 top-full z-40 mt-2 max-h-[min(65dvh,32rem)] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl bg-ops-card p-2 shadow-lg shadow-black/15 ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80 sm:shadow-xl">
           <div className="flex items-center justify-between gap-3 border-b border-ops-line px-3 py-2">
             <span className="text-sm font-semibold">Notifications</span>
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ops-mute hover:bg-ops-raised hover:text-white" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus() }}>
@@ -81,13 +84,13 @@ function Bell() {
               <div className="mt-1 text-xs text-ops-mute">{fmtDate(n.created_at)}</div>
             </Link>
           ))}
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   )
 }
 
-const linkCls = ({ isActive }) => `inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-ops-raised text-white' : 'text-ops-mute hover:text-white'}`
+const linkCls = ({ isActive }) => `nav-motion inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-ops-raised text-white' : 'text-ops-mute hover:text-white'}`
 
 export function SiteLayout() {
   const { user, logout, isStaff } = useAuth()
@@ -140,8 +143,8 @@ export function SiteLayout() {
             </button>
           </div>
         </div>
-        {menu && (
-          <nav id={menuId} className="motion-panel mt-2 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-3xl bg-ops-card p-3 shadow-xl ring-1 ring-ops-line xl:hidden" aria-label="Main">
+        <AnimatePresence>{menu && (
+          <motion.nav initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .18 }} id={menuId} className="motion-panel mt-2 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-3xl bg-ops-card p-3 shadow-xl ring-1 ring-ops-line xl:hidden" aria-label="Main">
             <div className="flex flex-col gap-1">
               {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkCls} onClick={() => setMenu(false)}>{n.label}</NavLink>)}
               {user && <>
@@ -152,17 +155,16 @@ export function SiteLayout() {
               </>}
             </div>
             <div className="mt-2 flex items-center justify-between gap-3 border-t border-ops-line px-3 pt-2 text-sm sm:hidden"><span>Appearance</span><ThemeToggle value={theme} onChange={setTheme} /></div>
-          </nav>
-        )}
+          </motion.nav>
+        )}</AnimatePresence>
       </header>
-      <main className="mx-auto min-w-0 max-w-6xl px-4 pb-12 pt-6 sm:pb-16 sm:pt-10 sm:px-6"><Outlet /></main>
+      <MotionPage className="mx-auto min-w-0 max-w-6xl px-4 pb-12 pt-6 sm:pb-16 sm:pt-10 sm:px-6"><Outlet /></MotionPage>
       <footer className="mx-auto max-w-6xl px-6 pb-10 text-sm text-ops-mute">OPS Esports. Official results and member services. <Link to="/clan-rules" className="link ml-2 inline-block py-2">Clan rules</Link></footer>
     </div>
   )
 }
 
 export const ADMIN_NAV = [
-  { to: '/admin/activity', label: 'Audit trail', roles: ['super_admin'] },
   { to: '/admin/tournament-registration', label: 'Tournament registration', roles: ['moderator', 'clan_verifier', 'results_admin'] },
   { to: '/admin/roster', label: 'Clan roster', roles: ['clan_verifier'] },
   { to: '/admin/community', label: 'Community', roles: ['moderator', 'clan_verifier', 'content_admin', 'results_admin'] },
@@ -175,6 +177,7 @@ export const ADMIN_NAV = [
   { to: '/admin/mythic-circle/payouts', label: 'Payouts', roles: ['finance_admin'] },
   { to: '/admin/results', label: 'Tournament Results', roles: ['content_admin', 'results_admin', 'moderator'] },
   { to: '/admin/announcements', label: 'Announcements', roles: ['moderator', 'content_admin', 'finance_admin'] },
+  { to: '/admin/activity', label: 'Audit trail', roles: ['super_admin'] },
 ]
 
 export function AdminLayout() {
@@ -206,7 +209,7 @@ export function AdminLayout() {
           <button className="mt-3 text-ops-link underline underline-offset-2" onClick={() => { logout(); nav('/') }}>Log out</button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-1 py-2 sm:px-3 lg:px-6 lg:py-6"><Outlet /></main>
+      <MotionPage className="min-w-0 flex-1 px-1 py-2 sm:px-3 lg:px-6 lg:py-6"><Outlet /></MotionPage>
     </div>
   )
 }

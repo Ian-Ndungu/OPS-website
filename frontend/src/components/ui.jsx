@@ -1,5 +1,6 @@
 import * as motion from 'motion/react-m'
 import { Counter } from './Motion'
+import { OpsEmblem } from './AppLoader'
 import { useCallback, useEffect, useState } from 'react'
 
 export function useAsync(fn, deps = []) {
@@ -17,7 +18,7 @@ export function useAsync(fn, deps = []) {
 export const Spinner = () => (
   <div className="space-y-3 py-6" role="status" aria-label="Loading">
     <div className="ops-loader mb-4 flex items-center gap-3" aria-hidden="true">
-      <span className="ops-loader-ring" /><span className="font-display text-xs font-bold tracking-[.2em] text-ops-link">OPS KE</span>
+      <OpsEmblem compact /><span className="font-display text-xs font-bold tracking-[.2em] text-ops-link">OPS KE</span>
     </div>
     {[70, 90, 55].map((w) => <div key={w} className="ops-skeleton h-4 rounded-full bg-ops-raised" style={{ width: `${w}%` }} />)}
   </div>

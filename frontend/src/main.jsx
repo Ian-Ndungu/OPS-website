@@ -21,14 +21,16 @@ import AccountsAdmin from './pages/admin/AccountsAdmin'
 import PasswordRecovery from './pages/PasswordRecovery'
 import MemberDashboard from './pages/MemberDashboard'
 import AuditTrail from './pages/admin/AuditTrail'
+import AppLoader from './components/AppLoader'
+import { trackStartup } from './lib/startup'
 
-const loadMotionFeatures = () => import('./lib/motionFeatures').then(module => module.default)
+const loadMotionFeatures = () => trackStartup(() => import('./lib/motionFeatures').then(module => module.default))
 
 /* In the existing OPS app: mount these <Route>s inside your router and reuse your layouts. */
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider>
+      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider><AppLoader>
         <Routes>
           <Route element={<SiteLayout />}>
             <Route path="/" element={<Home />} />
@@ -69,7 +71,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/announcements" element={<AnnouncementsAdmin />} />
           </Route>
         </Routes>
-      </AuthProvider></LazyMotion></MotionConfig>
+      </AppLoader></AuthProvider></LazyMotion></MotionConfig>
     </BrowserRouter>
   </React.StrictMode>,
 )

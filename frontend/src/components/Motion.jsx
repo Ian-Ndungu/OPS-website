@@ -1,7 +1,18 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as motion from 'motion/react-m'
 import { animate, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { useLocation, useNavigationType } from 'react-router-dom'
+
+function useMobileMotion() {
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 640px), (pointer: coarse)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 640px), (pointer: coarse)')
+    const update = () => setMobile(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return mobile
+}
 
 export const spring = { type: 'spring', stiffness: 190, damping: 28, mass: .8 }
 
@@ -14,14 +25,15 @@ export function MotionPage({ children, className }) {
     if (navigation !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname, navigation])
   const reduce = useReducedMotion()
+  const mobile = useMobileMotion()
 
   useEffect(() => {
     const element = root.current
     if (reduce || !element) return
-    const entrance = animate(element, { opacity: [.65, 1], y: [6, 0], filter: ['blur(2px)', 'none'] }, { duration: .24 })
+    const entrance = animate(element, { opacity: [.65, 1], y: [6, 0], filter: mobile ? ['none', 'none'] : ['blur(2px)', 'none'] }, { duration: .24 })
     entrance.then(() => { element.style.transform = ''; element.style.filter = '' })
     return () => { entrance.cancel(); element.style.opacity = ''; element.style.filter = ''; element.style.transform = '' }
-  }, [pathname, reduce])
+  }, [pathname, reduce, mobile])
 
   useEffect(() => {
     const element = root.current
@@ -61,6 +73,8 @@ export function MotionPage({ children, className }) {
       for (const target of element.querySelectorAll('section, article, li.card, li.tile, [data-reveal]')) {
         if (seen.has(target) || target.closest('[role="dialog"], [data-motion-owned]')) continue
         seen.add(target)
+        const parent = target.parentElement.closest('section, article, li.card, li.tile, [data-reveal]')
+        if (parent && element.contains(parent) && pending.has(parent)) continue
         // Content already visible stays visible. Only upcoming scroll content waits.
         if (target.getBoundingClientRect().top < window.innerHeight - 24) continue
         const siblings = Array.from(target.parentElement.children)
@@ -103,12 +117,13 @@ export function MotionPage({ children, className }) {
 export function HeroFrame({ children, ...props }) {
   const ref = useRef(null)
   const reduce = useReducedMotion()
+  const mobile = useMobileMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const distance = useTransform(scrollYProgress, [0, 1], [0, 48])
   const y = useSpring(distance, spring)
   return <motion.section {...props} ref={ref} data-motion-owned
     initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-    <motion.div aria-hidden="true" className="hero-ambient" style={{ y: reduce ? 0 : y }} />
+    <motion.div aria-hidden="true" className="hero-ambient" style={{ y: reduce || mobile ? 0 : y }} />
     {children}
   </motion.section>
 }

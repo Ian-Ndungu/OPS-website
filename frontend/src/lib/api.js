@@ -1,3 +1,5 @@
+import { trackStartup } from './startup.js'
+
 const TOKEN_KEY = 'ops_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
@@ -40,8 +42,11 @@ async function request(method, path, body, isForm = false) {
   const t = getToken()
   if (t) headers.Authorization = `Bearer ${t}`
   if (body && !isForm) headers['Content-Type'] = 'application/json'
-  const res = await fetch(path, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : undefined })
-  return readResponse(res)
+  const send = async () => {
+    const res = await fetch(path, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : undefined })
+    return readResponse(res)
+  }
+  return method === 'GET' ? trackStartup(send) : send()
 }
 
 export const api = {

@@ -78,8 +78,8 @@ export function Modal({ title, onClose, children }) {
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92dvh] min-w-0 w-full max-w-xl overflow-y-auto overscroll-contain rounded-[28px] bg-ops-card p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
+    <div className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="motion-dialog max-h-[92dvh] min-w-0 w-full max-w-xl overflow-y-auto overscroll-contain rounded-[28px] bg-ops-card p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <h3 className="font-display text-2xl font-bold text-white">{title}</h3>
           <button className="btn-ghost shrink-0 !px-3 !py-1.5" onClick={onClose} aria-label="Close">Close</button>

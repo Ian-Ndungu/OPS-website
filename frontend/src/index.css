@@ -93,3 +93,62 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 @keyframes approval-pulse { 0% { opacity: .65; transform: scale(.85); } 85%, 100% { opacity: 0; transform: scale(1.25); } }
 
 .home-arena { background-image: radial-gradient(ellipse at 91% 42%, rgb(var(--accent) / 0.16), transparent 50%); }
+
+@keyframes page-arrive {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes panel-arrive {
+  from { opacity: 0; scale: .98; translate: 0 5px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes overlay-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: page-arrive 380ms cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  main .card, main .tile, main article {
+    animation: page-arrive 420ms cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  main li:nth-child(2) > .card, main li.card:nth-child(2),
+  main article:nth-child(2) { animation-delay: 35ms; }
+  main li:nth-child(3) > .card, main li.card:nth-child(3),
+  main article:nth-child(3) { animation-delay: 70ms; }
+  .motion-panel {
+    transform-origin: top right;
+    animation: panel-arrive 180ms cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  .motion-overlay { animation: overlay-arrive 160ms ease-out backwards; }
+  .motion-dialog { animation: panel-arrive 220ms cubic-bezier(.2,.7,.2,1) backwards; }
+  .btn-primary, .btn-ghost, .btn-danger,
+  header button, header a, aside nav a {
+    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease,
+      filter 180ms ease, translate 180ms ease;
+  }
+  .input {
+    transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .input:focus {
+    box-shadow: 0 0 0 3px rgb(var(--accent) / .12);
+  }
+  .btn-primary:active:not(:disabled), .btn-ghost:active:not(:disabled),
+  .btn-danger:active:not(:disabled) { translate: 0 1px; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled), .btn-ghost:hover:not(:disabled) {
+    translate: 0 -2px;
+    box-shadow: 0 5px 14px rgb(var(--bg) / .18);
+  }
+  main a.card, main a.tile, main a.group {
+    transition: translate 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+  }
+  main a.card:hover, main a.tile:hover, main a.group:hover {
+    translate: 0 -3px;
+    box-shadow: 0 10px 24px rgb(var(--bg) / .18);
+  }
+}

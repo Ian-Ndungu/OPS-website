@@ -65,7 +65,7 @@ function Bell() {
         {unread > 0 && <span className="num absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ops-accent px-1 text-xs font-bold text-ops-on-accent">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
-        <div id={panelId} role="region" aria-label="Notifications" className="absolute inset-x-2 top-full z-40 mt-2 max-h-[min(65dvh,32rem)] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl bg-ops-card p-2 shadow-lg shadow-black/15 ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80 sm:shadow-xl">
+        <div id={panelId} role="region" aria-label="Notifications" className="motion-panel absolute inset-x-2 top-full z-40 mt-2 max-h-[min(65dvh,32rem)] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl bg-ops-card p-2 shadow-lg shadow-black/15 ring-1 ring-ops-line sm:inset-x-auto sm:right-0 sm:w-80 sm:shadow-xl">
           <div className="flex items-center justify-between gap-3 border-b border-ops-line px-3 py-2">
             <span className="text-sm font-semibold">Notifications</span>
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ops-mute hover:bg-ops-raised hover:text-white" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus() }}>
@@ -141,7 +141,7 @@ export function SiteLayout() {
           </div>
         </div>
         {menu && (
-          <nav id={menuId} className="mt-2 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-3xl bg-ops-card p-3 shadow-xl ring-1 ring-ops-line xl:hidden" aria-label="Main">
+          <nav id={menuId} className="motion-panel mt-2 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-3xl bg-ops-card p-3 shadow-xl ring-1 ring-ops-line xl:hidden" aria-label="Main">
             <div className="flex flex-col gap-1">
               {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkCls} onClick={() => setMenu(false)}>{n.label}</NavLink>)}
               {user && <>

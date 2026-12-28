@@ -35,7 +35,10 @@ def optional_user(token: str | None = Depends(oauth2), db: Session = Depends(get
     except (JWTError, KeyError, ValueError):
         return None
     user = db.get(User, uid)
-    return user if user and user.account_status == "active" else None
+    if user and user.account_status == "active":
+        db.info["activity_actor"] = user.id
+        return user
+    return None
 
 
 def current_user(user: User | None = Depends(optional_user)) -> User:

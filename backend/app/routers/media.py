@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models.media import PublicImage
+from ..services.common import audit
 
 router = APIRouter()
 PUBLIC_FOLDERS = {"announcements", "match-screenshots", "tournament-posters"}
@@ -28,6 +29,8 @@ def save_public_image(file: UploadFile, folder: str, db: Session) -> str:
         raise HTTPException(422, "Only PNG, JPEG or WebP images are allowed")
     path = f"{folder}/{uuid.uuid4().hex}.{ext}"
     db.add(PublicImage(path=path, content_type=mime, data=data))
+    audit(db, db.info.get("activity_actor"), "media.uploaded", "public_images", path,
+          after={"folder": folder, "content_type": mime, "size_bytes": len(data)})
     db.commit()
     return path
 

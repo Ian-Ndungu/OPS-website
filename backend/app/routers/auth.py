@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from ..db import get_db
+from ..services.common import audit
 from ..models.clan import ClanRequest
 from ..models.core import Role, User
 from ..security import require_roles
@@ -55,6 +56,8 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         raise HTTPException(401, "Invalid credentials")
     if u.account_status != "active":
         raise HTTPException(403, "Your account is pending admin approval." if u.account_status == "pending" else "Your account has not been approved.")
+    audit(db, u.id, "account.login", "users", u.id)
+    db.commit()
     return {"access_token": create_token(u.id), "token_type": "bearer"}
 
 
@@ -109,6 +112,7 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
                                         User.account_status == "active").with_for_update())
     if not user or (user.password_reset_expires or 0) <= int(time()):
         raise HTTPException(400, "This reset link is invalid or expired. Request a new one.")
+    audit(db, user.id, "account.password_reset", "users", user.id)
     user.hashed_password = hash_password(body.password)
     user.password_reset_hash = None
     user.password_reset_expires = None

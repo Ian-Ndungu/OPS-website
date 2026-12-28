@@ -10,6 +10,8 @@ from . import models  # noqa: F401
 from .config import settings
 from .db import SessionLocal
 from .routers import announcements, auth, clan, community, media, mythic, results, tournament_registration
+from .services import activity as activity_capture
+from .routers import activity
 from .services import announcements as ann_svc
 from .services import mythic as mythic_svc
 
@@ -49,7 +51,7 @@ for sub in ("announcements", "match-screenshots"):
     os.makedirs(os.path.join(settings.UPLOAD_DIR, sub), exist_ok=True)
     # Public media routes read durable database uploads, with legacy disk fallback.
 
-for r in (auth.router, clan.router, community.router, media.router, mythic.router, results.router, announcements.router, tournament_registration.router):
+for r in (activity.router, auth.router, clan.router, community.router, media.router, mythic.router, results.router, announcements.router, tournament_registration.router):
     app.include_router(r)
 
 

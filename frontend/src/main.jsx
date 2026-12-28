@@ -19,6 +19,7 @@ import ClanRequests from './pages/admin/ClanRequests'
 import AccountsAdmin from './pages/admin/AccountsAdmin'
 import PasswordRecovery from './pages/PasswordRecovery'
 import MemberDashboard from './pages/MemberDashboard'
+import AuditTrail from './pages/admin/AuditTrail'
 
 /* In the existing OPS app: mount these <Route>s inside your router and reuse your layouts. */
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -50,6 +51,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/announcements/:slug" element={<AnnouncementDetail />} />
           </Route>
           <Route element={<AdminLayout />}>
+            <Route path="/admin/activity" element={<AuditTrail />} />
             <Route path="/admin/mythic-circle" element={<MythicOverview />} />
             <Route path="/admin/mythic-circle/verification" element={<Verification />} />
             <Route path="/admin/mythic-circle/cohorts" element={<Cohorts />} />

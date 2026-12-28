@@ -445,3 +445,29 @@ def test_moderator_permissions(client, db, admins):
     assert client.patch(f"{base}/{finance}", headers=headers, json={"title": "Changed"}).status_code == 403
     assert [row["id"] for row in client.get(base, headers=headers).json()] == [aid]
     assert client.get("/api/tournament-registration/admin/events/99999", headers=headers).status_code == 404
+
+
+def test_platform_audit_private_transactional_and_sanitized(client, db, admins):
+    import json
+    from sqlalchemy import select
+    from app.models.core import AuditLog, Role
+
+    superuser = make_user(db, "audit-admin@example.com", Role.super_admin.value)
+    member = make_user(db, "audit-member@example.com")
+    path = "/api/admin/activity"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=auth(admins["finance1"])).status_code == 403
+    assert client.get(path, headers=auth(member)).status_code == 403
+    h = auth(superuser)
+    role_path = f"/api/auth/admin/accounts/{member.id}/moderator"
+    assert client.put(role_path, headers=h, json={"role": "moderator"}).status_code == 200
+    response = client.get(path, headers=h, params={"q": "users.updated", "actor_id": superuser.id})
+    assert response.headers["cache-control"] == "private, no-store"
+    rows = response.json()["items"]
+    assert rows[0]["before"]["role"] == "member" and rows[0]["after"]["role"] == "moderator"
+    assert "hashed_password" not in json.dumps(client.get(path, headers=h).json())
+    count = len(db.scalars(select(AuditLog)).all())
+    member.gamer_tag = "Rolled back"
+    db.flush()
+    db.rollback()
+    assert len(db.scalars(select(AuditLog)).all()) == count

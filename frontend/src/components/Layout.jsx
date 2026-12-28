@@ -162,6 +162,7 @@ export function SiteLayout() {
 }
 
 export const ADMIN_NAV = [
+  { to: '/admin/activity', label: 'Audit trail', roles: ['super_admin'] },
   { to: '/admin/tournament-registration', label: 'Tournament registration', roles: ['moderator', 'clan_verifier', 'results_admin'] },
   { to: '/admin/roster', label: 'Clan roster', roles: ['clan_verifier'] },
   { to: '/admin/community', label: 'Community', roles: ['moderator', 'clan_verifier', 'content_admin', 'results_admin'] },

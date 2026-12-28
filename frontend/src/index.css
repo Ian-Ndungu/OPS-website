@@ -294,3 +294,53 @@ h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque Variable', 'Bricol
 @media (prefers-reduced-motion:no-preference) {
   .deployment-logo svg { animation: deployment-acquire .35s ease-out both; }
 }
+
+.deployment-targeting {
+  position: absolute; inset: 26%; pointer-events: none;
+}
+.deployment-targeting span {
+  position: absolute; width: 14px; height: 14px;
+  border-color: rgb(var(--accent) / .6); border-style: solid;
+}
+.deployment-targeting span:nth-child(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.deployment-targeting span:nth-child(2) { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.deployment-targeting span:nth-child(3) { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.deployment-targeting span:nth-child(4) { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.deployment-orbit {
+  position: absolute; inset: 8%; border-radius: 50%;
+  border: 1px solid rgb(var(--line) / .45); pointer-events: none;
+}
+.deployment-orbit span {
+  position: absolute; top: -2px; left: calc(50% - 2px);
+  height: 4px; width: 4px; border-radius: 50%;
+  background: rgb(var(--accent));
+  box-shadow: 0 0 8px rgb(var(--accent) / .3);
+}
+.deployment-status-label {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.deployment-signal {
+  width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0;
+  background: rgb(var(--accent)); box-shadow: 0 0 8px rgb(var(--accent) / .22);
+}
+.deployment-status-failed .deployment-signal { background: rgb(var(--bad)); }
+.deployment-progress { position: relative; }
+.deployment-progress i {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 2px;
+  background: rgb(var(--accent) / .55);
+}
+.deployment-logo .ops-emblem span { color: rgb(var(--ink)); }
+.deployment-logo svg { filter: drop-shadow(0 0 12px rgb(var(--accent) / .08)); }
+@keyframes deployment-lock {
+  from { opacity: 0; transform: scale(1.15); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes deployment-signal {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .deployment-targeting { animation: deployment-lock .7s cubic-bezier(.2,.7,.2,1) both; }
+  .deployment-orbit { animation: deployment-sweep 14s linear infinite reverse; }
+  .deployment-signal { animation: deployment-signal 2.4s ease-in-out infinite; }
+}

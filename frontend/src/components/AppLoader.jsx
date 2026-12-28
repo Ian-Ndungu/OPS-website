@@ -86,16 +86,20 @@ export default function AppLoader({ children }) {
             </svg>
           </motion.div>
           <motion.div className="deployment-logo" exit={reduce ? { opacity: 0 } : { scale: 1.04, opacity: 0 }} transition={{ duration: .24 }}><OpsEmblem /></motion.div>
+          <div className="deployment-targeting" aria-hidden="true">
+            <span /><span /><span /><span />
+          </div>
+          <div className="deployment-orbit" aria-hidden="true"><span /></div>
           <div className="deployment-beam" aria-hidden="true" />
         </div>
         <div className="deployment-status">
-          <p className="deployment-status-label">{status}</p>
+          <p className={`deployment-status-label ${failed ? 'deployment-status-failed' : ''}`}><span className="deployment-signal" aria-hidden="true" />{status}</p>
           {failed ? <div className="deployment-retry">
             <p>Clan services could not be reached. Check your connection and try again.</p>
             <button type="button" onClick={() => window.location.reload()}>Retry connection</button>
           </div> : <>
             <div className="deployment-progress" aria-label="Loading application services">
-              <span />
+              <span /><i aria-hidden="true" />
             </div>
             <p className="deployment-checks">{connection === 'ready' ? 'CONNECTION SECURE' : 'CONNECTING TO CLAN SERVICES'}
               {activity.completed > 0 && ` · ${activity.completed} REQUESTS COMPLETE`}</p>

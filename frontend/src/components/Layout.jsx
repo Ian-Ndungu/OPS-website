@@ -194,7 +194,7 @@ export function AdminLayout() {
       <aside className="mb-3 rounded-[28px] bg-ops-card p-3 lg:sticky lg:top-3 lg:mb-0 lg:h-[calc(100dvh-1.5rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto">
         <div className="flex items-center justify-between px-2 py-2">
           <Link to="/" className="flex shrink-0 items-center gap-2 font-display text-xl font-extrabold text-white">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="rgb(var(--accent))" strokeWidth="3.4" strokeDasharray="9 3.2" strokeLinecap="round" /></svg>
+            <SeasonalLogo />
             OPS Admin
           </Link>
           <ThemeToggle />

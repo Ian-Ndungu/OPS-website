@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../../lib/auth'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import './seasonal.css'
@@ -14,6 +15,7 @@ class SeasonalBoundary extends Component {
 const storage = (kind, key, value) => { try { if (value === undefined) return window[kind].getItem(key); window[kind].setItem(key, value) } catch {} }
 
 export default function SeasonalProvider({ children }) {
+  const { user } = useAuth()
   const [active, setActive] = useState(null)
   const [preview, setPreview] = useState(null)
   const [disabled, setDisabled] = useState(() => storage('localStorage', 'ops-seasonal-disabled') === '1')
@@ -51,8 +53,8 @@ export default function SeasonalProvider({ children }) {
     return () => observer.disconnect()
   }, [])
   useEffect(() => { if (!pathname.startsWith('/admin/seasonal')) setPreview(null) }, [pathname])
-  const theme = preview || (pathname.startsWith('/admin') ? null : active)
-  const visible = ready && theme && (!disabled || preview)
+  const theme = preview || active
+  const visible = ready && theme && (!!user || !disabled || preview)
   useEffect(() => {
     const root = document.documentElement
     if (visible) {
@@ -62,15 +64,17 @@ export default function SeasonalProvider({ children }) {
       root.style.setProperty('--season-strength', String(.4 + theme.intensity * .6))
       root.style.setProperty('--season-colour', theme.colours[0])
       root.style.setProperty('--season-secondary', theme.colours[1])
+      root.style.setProperty('--season-tertiary', theme.colours[2] || theme.colours[0])
     }
-    return () => { delete root.dataset.season; delete root.dataset.seasonAtmosphere; delete root.dataset.seasonMotion; root.style.removeProperty('--season-strength'); root.style.removeProperty('--season-colour'); root.style.removeProperty('--season-secondary') }
+    return () => { delete root.dataset.season; delete root.dataset.seasonAtmosphere; delete root.dataset.seasonMotion; root.style.removeProperty('--season-strength'); root.style.removeProperty('--season-colour'); root.style.removeProperty('--season-secondary'); root.style.removeProperty('--season-tertiary') }
   }, [visible, theme, reduced])
   const toggle = () => setDisabled(current => { storage('localStorage', 'ops-seasonal-disabled', current ? '0' : '1'); return !current })
   const value = useMemo(() => ({ theme: visible ? theme : null, preview, setPreview, refresh }), [visible, theme, preview, refresh])
   return <Context.Provider value={value}>{children}
     <AnimatePresence>{visible && <SeasonalBoundary key={theme.id + Boolean(preview)}><Suspense fallback={null}><Stage theme={theme} reduced={reduced} preview={Boolean(preview)} offset={offset} /></Suspense></SeasonalBoundary>}</AnimatePresence>
-    {ready && theme && <div className="season-controls" data-motion-owned>
-      {preview ? <button onClick={() => setPreview(null)} className="season-control">End preview</button> : <button onClick={toggle} className="season-control" aria-pressed={!disabled}>{disabled ? 'Enable seasonal effects' : 'Seasonal effects on · Disable'}</button>}
+    {ready && theme && (preview || !user || theme.id === 'mashujaa') && <div className="season-controls" data-motion-owned>
+      {theme.id === 'mashujaa' && <a className="season-credit" href="/seasonal/credits.txt" target="_blank" rel="noreferrer">Image credits</a>}
+      {preview ? <button onClick={() => setPreview(null)} className="season-control">End preview</button> : !user ? <button onClick={toggle} className="season-control" aria-pressed={!disabled}>{disabled ? 'Enable seasonal effects' : 'Seasonal effects on · Disable'}</button> : null}
     </div>}
   </Context.Provider>
 }

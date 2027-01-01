@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'motion/react'
 import * as motion from 'motion/react-m'
 import ParticleField from './particles'
 import { SeasonalLogo } from './SeasonalProvider'
 import { sampleCloth } from '../../lib/seasonalPhysics.js'
+
+const HalloweenEnvironment = lazy(() => import('./HalloweenEnvironment'))
+const HolidayEnvironment = lazy(() => import('./HolidayEnvironment'))
 
 function Flag({ reduced, intensity }) {
   const canvasRef = useRef(null)
@@ -78,9 +81,6 @@ function Flag({ reduced, intensity }) {
   }, [reduced, intensity])
   return <span className="season-flag" aria-hidden="true"><img ref={imageRef} src="/seasonal/kenya-flag.svg" alt="" decoding="async" /><canvas ref={canvasRef} /></span>
 }
-function Lantern() {
-  return <svg className="season-lantern" viewBox="0 0 60 160" aria-hidden="true"><path d="M30 0v50m-9 12 9-12 9 12m-23 3h28l5 40-19 19-19-19Zm14 0v55m-13-42h26m-29 27h32" fill="none" stroke="currentColor" strokeWidth="1.5"/><ellipse cx="30" cy="90" rx="8" ry="16" fill="currentColor" opacity=".14"/></svg>
-}
 function Midnight({ offset }) {
   const [now, setNow] = useState(() => Date.now() + offset)
   useEffect(() => { const timer = setInterval(() => setNow(Date.now() + offset), 1000); return () => clearInterval(timer) }, [offset])
@@ -118,28 +118,11 @@ export default function SeasonalStage({ theme, reduced, preview, offset }) {
     return () => clearTimeout(timer)
   }, [theme.id, theme.effects.welcome, preview])
   const national = ['madaraka', 'mashujaa', 'jamhuri'].includes(theme.id)
-  const islamic = ['ramadan', 'eid'].includes(theme.id)
-  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .88 + theme.intensity * .12 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${preview ? 'season-world-preview' : 'season-world-global'}${national ? ` season-nation season-nation-${theme.id}` : ''}`} aria-hidden="true" data-motion-owned>
-    {theme.effects.atmosphere && <>
-      {theme.background && <img src={theme.background} alt="" className="season-background" decoding="async" />}
-      <div className="season-atmosphere" />
-      {theme.id === 'halloween' && <div className="season-fog" />}
-      {national && <>
-        <div className="season-national-light" />
-        <div className="season-national-mist" />
-        {theme.id === 'mashujaa' && <>
-          {!theme.background && <img src="/seasonal/aberdare-forest.jpg" className="season-heritage-forest" alt="" decoding="async" />}
-          <img src="/seasonal/kenyatta-1966.jpg" className="season-heritage-archive" alt="" decoding="async" />
-          <div className="season-heritage-grain" />
-        </>}
-      </>}
-    </>}
+  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .88 + theme.intensity * .12 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${preview ? 'season-world-preview' : 'season-world-global'}${national ? ` season-nation season-nation-${theme.id}` : ''}${theme.id === 'halloween' ? ' season-halloween' : ''}`} aria-hidden="true" data-motion-owned>
+    {theme.id === 'halloween' && <Suspense fallback={null}><HalloweenEnvironment theme={theme} reduced={reduced} preview={preview} /></Suspense>}
+    {theme.id !== 'halloween' && <Suspense fallback={null}><HolidayEnvironment theme={theme} reduced={reduced} preview={preview} /></Suspense>}
     {!reduced && <ParticleField theme={theme} fireworks viewport={!preview} />}
-    {theme.effects.lights && theme.id === 'christmas' && <div className="season-lights">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
     {national && theme.effects.logo && <Flag reduced={reduced} intensity={theme.intensity} />}
-    {islamic && theme.effects.lights && <><Lantern /><svg className="season-moon" viewBox="0 0 100 100"><path d="M68 15A38 38 0 1 0 85 72 36 36 0 0 1 68 15Z" fill="none" stroke="currentColor" strokeWidth="1.2"/><path d="m79 23 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/></svg></>}
-    {theme.id === 'easter' && theme.effects.atmosphere && <div className="season-dawn"><i /><i /><i /></div>}
-    {theme.id === 'valentine' && theme.effects.atmosphere && <div className="season-rose-ribbon" />}
   </motion.div>
   return <>
     {(!preview || previewFrame) && createPortal(effects, preview ? previewFrame : document.body)}

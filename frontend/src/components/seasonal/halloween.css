@@ -1,0 +1,84 @@
+/* Halloween-only environmental presentation; no layout or interaction changes. */
+:root[data-season='halloween'] { --hallow-cold: #91a7b6; --hallow-warm: #d98743; --hallow-scene-opacity: .84; }
+:root[data-theme='dark'][data-season='halloween'][data-season-atmosphere='true'] { --bg: 8 13 18; --card: 16 23 29; --raised: 24 32 38; --line: 48 60 67; }
+@media (prefers-color-scheme: dark) { :root[data-season='halloween'][data-season-atmosphere='true']:not([data-theme='light']) { --bg: 8 13 18; --card: 16 23 29; --raised: 24 32 38; --line: 48 60 67; } }
+:root[data-theme='light'][data-season='halloween'] { --hallow-scene-opacity: .3; }
+@media (prefers-color-scheme: light) { :root[data-season='halloween']:not([data-theme='dark']) { --hallow-scene-opacity: .3; } }
+.hallow-environment { position: absolute; inset: 0; z-index: 0; pointer-events: none; --candle-a: .73; --candle-b: .75; --storm: 0; }
+.hallow-backdrop { position: absolute; inset: -2%; z-index: 0; opacity: var(--hallow-scene-opacity, .84); }
+.hallow-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.hallow-night-grade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, #050a1144, transparent 40%, #06101a22), radial-gradient(ellipse at 80% 15%, #8ca1b213, transparent 65%); }
+.hallow-distant-lightning { position: absolute; inset: 0; z-index: 1; opacity: var(--storm); background: radial-gradient(ellipse at 72% 20%, #c7e1ef, transparent 60%); }
+.hallow-ground-fog { position: absolute; width: 140%; left: -20%; bottom: -10%; z-index: 2; background: url('/seasonal/halloween/ground-fog.webp') center bottom / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(transparent, #000 45%, #000c); mask-image: linear-gradient(transparent, #000 45%, #000c); transform: translate3d(-4%,0,0); }
+.hallow-ground-fog-far { height: 43%; bottom: 8%; opacity: .19; animation: hallow-fog-far 41s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.hallow-ground-fog-mid { height: 37%; opacity: .31; animation: hallow-fog-mid 29s cubic-bezier(.45,0,.55,1) infinite alternate-reverse; }
+.hallow-ground-fog-near { height: 24%; bottom: -6%; z-index: 5; opacity: .4; animation: hallow-fog-near 34s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.hallow-web { position: absolute; width: clamp(65px, 9vw, 125px); height: auto; color: rgb(var(--mute)); opacity: .28; fill: none; stroke: currentColor; stroke-width: .65; z-index: 3; }
+.hallow-web-left { top: 72px; left: 0; }
+.hallow-web-right { top: 76px; right: 0; transform: scaleX(-1); opacity: .2; width: clamp(55px, 7vw, 100px); }
+.hallow-pumpkin { position: absolute; z-index: 4; isolation: isolate; }
+.hallow-pumpkin-a { left: -14px; bottom: 18px; width: clamp(135px, 13.5vw, 195px); aspect-ratio: 3 / 2; --flame: var(--candle-a); }
+.hallow-pumpkin-b { right: -6px; bottom: 22px; width: clamp(76px, 8vw, 116px); aspect-ratio: 2 / 3; --flame: var(--candle-b); }
+.hallow-pumpkin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hallow-pumpkin-body { filter: brightness(.86) saturate(.85); }
+.hallow-pumpkin-emission { opacity: calc(var(--flame) * .48); filter: brightness(1.55) saturate(1.15); -webkit-mask-image: radial-gradient(ellipse at 52% 62%, #000 8%, transparent 48%); mask-image: radial-gradient(ellipse at 52% 62%, #000 8%, transparent 48%); }
+.hallow-pumpkin-b .hallow-pumpkin-emission { -webkit-mask-image: radial-gradient(ellipse at 51% 65%, #000 9%, transparent 44%); mask-image: radial-gradient(ellipse at 51% 65%, #000 9%, transparent 44%); }
+.hallow-candle-spill { position: absolute; z-index: -2; inset: 28% -65% -25%; border-radius: 50%; opacity: calc(var(--flame) * .65); background: radial-gradient(ellipse at 50% 65%, #d876294f, #a24d1e24 35%, transparent 68%); transform: scaleX(calc(.94 + var(--flame) * .08)); }
+.hallow-pumpkin-shadow { position: absolute; z-index: -1; left: -12%; right: -20%; bottom: 2%; height: 20%; border-radius: 50%; opacity: calc(.55 + var(--flame) * .18); background: radial-gradient(ellipse, #010306bd, transparent 70%); transform: translateX(calc((var(--flame) - .7) * 3px)); }
+.season-halloween .season-particles { z-index: 3; }
+.season-world-preview .hallow-pumpkin-a { width: 115px; left: -16px; bottom: -5px; }
+.season-world-preview .hallow-pumpkin-b { width: 58px; right: -6px; bottom: 0; }
+.season-world-preview .hallow-web-left, .season-world-preview .hallow-web-right { top: 0; width: 75px; }
+.season-world-preview .hallow-backdrop img { object-position: right 30%; }
+.season-world-preview .hallow-ground-fog-near { height: 30%; }
+/* Weathered charcoal, cold upper edges and quiet ember seams. */
+:root[data-season='halloween'][data-season-atmosphere='true'] :is(.home-arena,.card) { background-image: linear-gradient(130deg, #9aa8aa08, transparent 48%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23b9beb6' opacity='.055' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E"); box-shadow: inset 0 1px 0 #a6c0ce30, inset 0 -1px 0 #c475393d, 0 13px 30px -24px #000b; }
+:root[data-season='halloween'][data-season-atmosphere='true'] .home-arena { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bfc8cc' stroke-opacity='.18' stroke-width='.6'%3E%3Cpath d='M120 0 0 0m120 0L10 35m110-35L30 75m90-75L75 110m45-110v120M100 0Q101 5 101 7Q105 11 107 12Q110 15 112 20m-36-20Q80 10 80 13Q88 20 90 24Q95 27 99 39m-48-39Q56 16 58 20Q66 34 71 40Q78 44 85 60m-62-60Q30 25 33 28Q44 48 49 59Q62 63 70 87'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at 4% 96%, #8e4a2421, transparent 55%); background-size: 100px 100px, auto; background-position: right top, center; background-repeat: no-repeat; }
+:root[data-season='halloween'][data-season-atmosphere='true'] .home-arena > svg { opacity: .025; }
+:root[data-season='halloween'][data-season-atmosphere='true'] .home-arena .hero-ambient { opacity: .13; }
+:root[data-season='halloween'][data-season-atmosphere='true'] header > div:first-child { box-shadow: inset 0 1px 0 #9bb8c125, inset 0 -1px 0 #ad62282e, 0 9px 28px #0004; }
+:root[data-season='halloween'][data-season-atmosphere='true'] .btn-primary:hover { box-shadow: 0 0 0 1px #d9894555, 0 5px 22px -7px #b45d35a0; animation: hallow-hover-warm 1.8s ease-out 1; }
+.season-logo-halloween { animation: hallow-metal-fault 23s linear infinite; }
+.season-logo-halloween circle { stroke: #b4a58d; filter: drop-shadow(0 0 1px #a85a2f66); }
+.season-logo-halloween::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 45%, #b9c3c650 58%, transparent 74%); -webkit-mask-image: radial-gradient(circle, transparent 47%, #000 50% 63%, transparent 66%); mask-image: radial-gradient(circle, transparent 47%, #000 50% 63%, transparent 66%); animation: hallow-metal-sweep 17s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.season-logo-halloween::after { content: ''; position: absolute; inset: 0; opacity: .6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 2 2 5-1 4 3 3-1 6m9-18-2 6 3 3-2 5 2 6M2 15l5-1 4 2 4-3 7 2' fill='none' stroke='%23dd8e4c' stroke-width='.45'/%3E%3C/svg%3E") center / contain; -webkit-mask-image: radial-gradient(circle, transparent 47%, #000 52% 76%, transparent 80%); mask-image: radial-gradient(circle, transparent 47%, #000 52% 76%, transparent 80%); }
+:root[data-season='halloween'] header a:has(.season-logo-halloween) { text-shadow: 1px 1px 0 #0004, 0 0 13px #bb7c2a1c; }
+:root[data-season-motion='off'] .season-logo-halloween::before { animation: none !important; }
+:root[data-season-paused='true'] .season-logo-halloween, :root[data-season-paused='true'] .season-logo-halloween::before { animation-play-state: paused !important; }
+@keyframes hallow-fog-far { to { transform: translate3d(7%, -2%, 0) scale(1.04); } }
+@keyframes hallow-fog-mid { to { transform: translate3d(9%, 3%, 0) scale(1.08); } }
+@keyframes hallow-fog-near { to { transform: translate3d(6%, -2%, 0) scale(1.06); } }
+@keyframes hallow-metal-sweep { from { transform: rotate(-15deg); opacity: .3; } to { transform: rotate(80deg); opacity: .7; } }
+@keyframes hallow-metal-fault { 0%,94%,94.6%,100% { transform: translateX(0); } 94.2% { transform: translateX(.5px); } 94.4% { transform: translateX(-.4px); } }
+@keyframes hallow-hover-warm { 0%,60%,100% { box-shadow: 0 0 0 1px #d9894555, 0 5px 22px -7px #b45d3570; } 30%,80% { box-shadow: 0 0 0 1px #d9894540, 0 5px 18px -7px #b45d3550; } }
+@media (max-width: 640px) {
+  .hallow-backdrop { inset: -1%; }
+  .hallow-backdrop img { object-position: right center; }
+  .hallow-pumpkin-a { width: 106px; left: -29px; bottom: 14px; }
+  .hallow-pumpkin-b { width: 61px; right: -13px; bottom: 22px; }
+  .hallow-ground-fog-far { height: 39%; opacity: .14; }
+  .hallow-ground-fog-mid { height: 32%; opacity: .24; }
+  .hallow-ground-fog-near { height: 19%; opacity: .31; }
+  .hallow-web { width: 68px; }
+  .hallow-web-right { width: 55px; }
+  .season-world-preview .hallow-pumpkin-a { width: 86px; left: -25px; }
+  .season-world-preview .hallow-pumpkin-b { width: 43px; right: -10px; }
+}
+@media (prefers-reduced-motion: reduce) { .hallow-environment *, .season-logo-halloween::before, :root[data-season='halloween'] .btn-primary:hover { animation: none !important; } }
+
+/* The photographic environment must sit behind content, not darken its glyphs. */
+:root[data-season='halloween'] body { isolation: isolate; }
+.hallow-world-backdrop { --storm: 0; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.hallow-world-backdrop-home .hallow-backdrop { opacity: calc(var(--hallow-scene-opacity, .84) * .55); }
+.season-world-preview .hallow-world-backdrop { position: absolute; z-index: 0; }
+:root[data-season='halloween'][data-season-atmosphere='true'] .home-arena {
+  background-image: linear-gradient(90deg, rgb(var(--card) / .65), rgb(var(--card) / .18) 58%, transparent), var(--hallow-hero-image, url('/seasonal/halloween/haunted-outpost.webp'));
+  background-size: auto, cover;
+  background-position: center, right center;
+  background-repeat: no-repeat;
+}
+:root[data-season='halloween'][data-season-atmosphere='true'] .home-arena .hero-ambient { opacity: 0; }
+@media (prefers-color-scheme: light) { :root[data-season='halloween']:not([data-theme='dark']) .home-arena { background-image: linear-gradient(90deg, rgb(var(--card) / .9), rgb(var(--card) / .65)), var(--hallow-hero-image, url('/seasonal/halloween/haunted-outpost.webp')); } }
+:root[data-season='halloween'][data-theme='light'][data-season-atmosphere='true'] .home-arena { background-image: linear-gradient(90deg, rgb(var(--card) / .9), rgb(var(--card) / .65)), var(--hallow-hero-image, url('/seasonal/halloween/haunted-outpost.webp')); }
+
+.hallow-world-backdrop-home .hallow-backdrop { -webkit-mask-image: linear-gradient(transparent 0 38%, #000 80%); mask-image: linear-gradient(transparent 0 38%, #000 80%); }

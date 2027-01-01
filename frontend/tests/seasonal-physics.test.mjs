@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advanceBallistic, sampleCloth } from '../src/lib/seasonalPhysics.js'
+import { advanceBallistic, sampleCloth, candleLight, distantLightning, sampleBatFlight } from '../src/lib/seasonalPhysics.js'
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} differs from ${b}`)
 
@@ -48,5 +48,42 @@ test('fabric remains bounded and never folds the printed texture backwards', () 
       const x = u * 282 + fold.z * .35
       assert.ok(x > previous); previous = x
     }
+  }
+})
+
+
+test('pumpkin candles flicker independently within a gentle luminance range', () => {
+  let differences = 0
+  for (let t = 0; t < 60; t += .05) {
+    const a = candleLight(t, .8), b = candleLight(t, 4.3)
+    assert.ok(a >= .53 && a <= .93 && b >= .53 && b <= .93)
+    if (Math.abs(a - b) > .03) differences++
+  }
+  assert.ok(differences > 500)
+})
+
+test('distant lightning is bounded, slow and absent between occasional pulses', () => {
+  assert.equal(distantLightning(0), 0)
+  assert.equal(distantLightning(12), 0)
+  assert.equal(distantLightning(20), 0)
+  let active = 0
+  for (let t = 0; t < 47; t += .02) {
+    const intensity = distantLightning(t)
+    assert.ok(intensity >= 0 && intensity <= .085)
+    assert.ok(Math.abs(distantLightning(t + .02) - intensity) < .003)
+    if (intensity > 0) active++
+  }
+  assert.ok(active > 100 && active < 125)
+})
+
+test('bat paths enter and leave offscreen and follow a bounded curved flight', () => {
+  const bat = { x0: -45, x1: 1000, y0: 80, y1: 140, controlY: 35, phase: 1.2, sway: 15 }
+  assert.deepEqual(sampleBatFlight(bat, 0), { x: -45, y: 80 })
+  close(sampleBatFlight(bat, 1).x, 1000); close(sampleBatFlight(bat, 1).y, 140)
+  let previous = -46
+  for (let p = 0; p <= 1; p += .01) {
+    const point = sampleBatFlight(bat, p)
+    assert.ok(point.x > previous && point.y > 20 && point.y < 156)
+    previous = point.x
   }
 })

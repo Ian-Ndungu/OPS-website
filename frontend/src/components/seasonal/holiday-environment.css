@@ -1,0 +1,64 @@
+/* Photographic scenes sit underneath content. Foreground props never receive input. */
+:root[data-season]:not([data-season='halloween']) body { isolation: isolate; }
+.holiday-environment { position: absolute; inset: 0; pointer-events: none; --lantern-a: .73; --lantern-b: .76; }
+.holiday-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --scene-warm: #bca16b; --scene-cold: #7894a3; }
+.holiday-photo { position: absolute; inset: -2%; opacity: .72; }
+.holiday-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 70% center; }
+.holiday-backdrop-home .holiday-photo { mask-image: linear-gradient(transparent 0 35%, #000 80%); }
+.holiday-colour-grade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(var(--bg) / .45), transparent 65%), linear-gradient(90deg, rgb(var(--bg) / .3), transparent 45%, rgb(var(--bg) / .12)); }
+.holiday-depth-haze { position: absolute; inset: 40% -12% -8%; opacity: .26; background: radial-gradient(ellipse at 20% 80%, color-mix(in srgb, var(--scene-cold) 30%, transparent), transparent 65%), radial-gradient(ellipse at 90% 55%, color-mix(in srgb, var(--scene-warm) 22%, transparent), transparent 60%); animation: holiday-haze 38s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.holiday-light-shaft { position: absolute; inset: -20% -10%; opacity: .3; transform-origin: 80% 0; background: linear-gradient(115deg, transparent 55%, color-mix(in srgb, var(--scene-warm) 18%, transparent) 63%, transparent 72%); animation: holiday-light 31s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.holiday-scene-christmas { --scene-warm: #d6a86d; --scene-cold: #c0d5dd; }
+.holiday-scene-valentine { --scene-warm: #ac555e; --scene-cold: #78515d; }
+.holiday-scene-easter, .holiday-scene-madaraka { --scene-warm: #d9b16e; --scene-cold: #aab9a1; }
+.holiday-scene-mashujaa { --scene-warm: #ad9c76; --scene-cold: #8ba397; }
+.holiday-scene-mashujaa .holiday-photo { filter: grayscale(.45) sepia(.18); opacity: .6; }
+.holiday-scene-jamhuri { --scene-warm: #a58983; --scene-cold: #a2bab6; }
+.holiday-scene-ramadan, .holiday-scene-eid { --scene-warm: #cfab66; --scene-cold: #719f99; }
+.holiday-scene-eid .holiday-light-shaft { opacity: .4; }
+.holiday-archive { position: absolute; left: 0; bottom: 8%; width: min(20vw, 230px); opacity: .29; filter: sepia(.35) grayscale(.55); mask-image: radial-gradient(ellipse, #000 10%, transparent 73%); }
+.season-world-preview .holiday-backdrop { position: absolute; z-index: 0; }
+.season-world-preview .holiday-photo { opacity: .8; }
+.season-world-preview .holiday-archive { width: 30%; bottom: 0; }
+.holiday-lantern { position: absolute; top: 82px; width: clamp(75px, 8vw, 112px); aspect-ratio: 2 / 3; isolation: isolate; }
+.holiday-lantern-0 { right: 1%; --flame: var(--lantern-a); }
+.holiday-lantern-1 { left: -10px; top: auto; bottom: 22px; width: clamp(60px, 6vw, 86px); --flame: var(--lantern-b); }
+.holiday-lantern img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.holiday-lantern-emission { opacity: calc(var(--flame) * .48); filter: brightness(1.7) saturate(1.1); mask-image: radial-gradient(ellipse at 50% 60%, #000 8%, transparent 45%); }
+.holiday-lantern-spill { position: absolute; z-index: -1; inset: 5% -80% -15%; opacity: calc(var(--flame) * .6); background: radial-gradient(ellipse, #cda05645, #b67b2420 35%, transparent 70%); }
+.holiday-light-strand { position: absolute; inset: 74px 0 auto; height: 20px; border-top: 1px solid #78715d50; display: flex; justify-content: space-around; }
+.holiday-light-strand i { display: block; width: 3px; height: 7px; border-radius: 1px 1px 45% 45%; background: #e6c695; box-shadow: 0 1px 8px 2px #d2a05965; opacity: .65; animation: holiday-bulb calc(3.7s + var(--i) * .19s) ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.37s); }
+.season-world-preview .holiday-light-strand { top: 0; }
+.season-world-preview .holiday-lantern { top: 0; width: 68px; }
+.season-world-preview .holiday-lantern-1 { top: auto; bottom: 0; width: 50px; }
+:root[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena {
+  background-image: linear-gradient(90deg, rgb(var(--card) / .78), rgb(var(--card) / .42) 54%, rgb(var(--card) / .08)), var(--holiday-hero-image);
+  background-size: auto, cover; background-position: center, 70% center; background-repeat: no-repeat;
+}
+:root[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena .hero-ambient { opacity: .06; }
+:root[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena > svg { opacity: .025; }
+:root[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--season-colour) 18%, transparent), 0 12px 28px -24px #0006; }
+:root[data-season]:not([data-season='halloween']) .season-logo::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 35%, #ede5ca85 52%, transparent 68%); mask-image: radial-gradient(circle, transparent 48%, #000 52% 63%, transparent 67%); animation: holiday-metal 19s cubic-bezier(.45,0,.55,1) infinite alternate; }
+:root[data-theme='light'] .holiday-photo { opacity: .24; }
+:root[data-theme='light'][data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena { background-image: linear-gradient(90deg, rgb(var(--card) / .95), rgb(var(--card) / .72)), var(--holiday-hero-image); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .holiday-photo { opacity: .24; }
+  :root:not([data-theme='dark'])[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena { background-image: linear-gradient(90deg, rgb(var(--card) / .95), rgb(var(--card) / .72)), var(--holiday-hero-image); }
+}
+@keyframes holiday-haze { to { transform: translate3d(7%, -2%, 0); opacity: .4; } }
+@keyframes holiday-light { to { transform: rotate(3deg) translate3d(-2%, 0, 0); opacity: .18; } }
+@keyframes holiday-bulb { to { opacity: .95; } }
+@keyframes holiday-metal { to { transform: rotate(95deg); opacity: .4; } }
+:root[data-season-motion='off'] :is(.holiday-backdrop *,.season-logo::before) { animation: none !important; }
+:root[data-season-paused='true'] :is(.holiday-backdrop *,.season-logo::before) { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .holiday-backdrop *, .holiday-environment *, .season-logo::before { animation: none !important; } }
+@media (max-width: 640px) {
+  .holiday-photo { inset: -1%; }
+  .holiday-photo img { object-position: 75% center; }
+  .holiday-light-shaft { opacity: .19; }
+  .holiday-lantern-0 { top: 85px; width: 65px; right: -14px; }
+  .holiday-lantern-1 { width: 49px; left: -15px; bottom: 18px; }
+  .holiday-light-strand { top: 70px; }
+  .holiday-archive { width: 125px; opacity: .24; }
+  :root[data-season]:not([data-season='halloween'])[data-season-atmosphere='true'] .home-arena { background-position: center, 65% center; }
+}

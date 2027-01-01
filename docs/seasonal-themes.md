@@ -53,3 +53,24 @@ Successful login always opens the homepage at `/`, including when arriving from 
 ## Visibility tuning across all seasons
 
 Every theme uses a stronger scene opacity and a shared edge-to-centre visibility mask. The centre remains quieter around reading/form areas. Snow, petals, embers, stars and golden dust have clearer particle silhouettes; New Year sparks have brighter cores. Christmas lights and frost, Halloween fog, Easter dawn rays, rose lighting, and Ramadan/Eid crescents and lanterns are more visible. Global lanterns sit below the fixed navigation, with separate mobile positions to avoid the crescent. Existing schedules, intensity settings, individual effect switches and reduced-motion guards are preserved.
+
+## Halloween cinematic environment
+
+The existing Halloween theme mounts a lazy visual layer. Its API configuration, schedule, priority, authorization, layout and routes remain unchanged. Four generated local WebP assets total approximately 377 KB; final prompts and provenance are in `frontend/public/seasonal/halloween/README.md`.
+
+- Atmosphere: abandoned outpost, blood moon, webs, three drifting textured fog layers, cold grading and a distant local illumination pulse. A configured seasonal background overrides the default plate.
+- Lights: two different pumpkin props, independently seeded candle emissions, warm ground spill and moving contact shadows.
+- Particles: natural warm embers, ash, brown leaves and occasional curved bat flights. Bats also require atmosphere. Flights enter and exit offscreen.
+- Logo: the original segmented emblem gains a separate distressed metallic treatment, warm fissure reflections and an infrequent subpixel disturbance, retaining its silhouette and wordmark.
+
+Candle/illumination updates are capped at 30 FPS, pause in hidden tabs/offscreen previews and do not trigger React renders. Desktop pointer parallax uses the existing spring library and is disabled on touch/narrow screens and reduced motion. Reduced motion and zero intensity keep static artwork, stop candle variation, parallax, bats and particles, and suppress distant illumination. Illumination is a smooth 2.4-second local bloom capped at 8.5%, once per 47 seconds, rather than a rapid or full-screen flash. Light-theme styling retains readable colours with reduced backdrop opacity.
+
+## Cinematic environments for every holiday
+
+All nine other themes now use the same layered photographic approach as Halloween, with distinct art direction: a midnight command terrace for New Year, an alpine winter lodge for Christmas, highland dawn for Madaraka, the credited Aberdare forest and historical portrait for Mashujaa, a cool civic terrace for Jamhuri, candlelit crimson roses for Valentine’s Day, a peaceful golden highland morning for Easter, a moonlit courtyard for Ramadan, and a brighter garden courtyard for Eid. Photographic assets are original generated scenes, not documentation of real ceremonies or locations. Exact prompts and provenance are in `frontend/public/seasonal/cinematic/README.md`.
+
+`HolidayEnvironment` is lazy-loaded. Only the active scene image is requested. Existing uploaded backgrounds override the default. The backdrop is below content; the native hero uses its scene with a protective contrast gradient. Gentle atmospheric depth, desktop spring parallax and metallic emblem reflections complement the existing fireworks, snow, petals and national fabric renderer. Ramadan/Eid add a transparent photographic brass lantern with two independent seeded candle emissions; Christmas adds warm lights with varied timings. No packages, API schemas, schedules or access permissions change.
+
+Reduced motion and zero intensity stop animated atmosphere and parallax. Lantern updates use a capped 30 FPS loop that pauses in hidden tabs/offscreen previews. Light mode lowers background opacity and protects hero text with a pale surface. Private previews remain confined to their existing frame. Hero CSS variable cleanup is ownership-guarded so an exiting scene cannot clear the next scene’s background.
+
+Validation: production frontend build, all 19 frontend tests, all nine private scene previews, mobile homepage at 390px and Halloween at 319px, a light-mode inner page, zero-intensity static preview and admin atmosphere-off preview. These changes have not been deployed.

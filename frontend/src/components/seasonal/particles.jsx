@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { advanceBallistic } from '../../lib/seasonalPhysics.js'
+import { advanceBallistic, sampleBatFlight } from '../../lib/seasonalPhysics.js'
 
 // One bounded canvas. Motion stays outside React's render cycle.
 export default function ParticleField({ theme, fireworks, viewport = false }) {
@@ -14,8 +14,10 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
     const snow = theme.id === 'christmas', petals = theme.id === 'valentine'
     const embers = theme.id === 'halloween', national = ['madaraka', 'mashujaa', 'jamhuri'].includes(theme.id)
     const stars = ['ramadan', 'eid'].includes(theme.id)
+    const batsEnabled = embers && theme.effects.atmosphere && theme.effects.particles
     const count = Math.round((national ? (low ? 18 : 36) : (low ? 40 : 88)) * (.35 + theme.intensity * .65))
-    let width = 1, height = 1, frame, last = 0, nextRocket = .15, elapsed = 0, poorFrames = 0, density = 1
+    let width = 1, height = 1, frame, last = 0, nextRocket = .15, elapsed = 0, poorFrames = 0, density = 1, nextFlight = 5
+    let bats = []
     let particles = [], sparks = [], rockets = [], smoke = [], scroll = 0, inView = true
     const flightPhysics = { gravity: 190 }
     const sparkPhysics = { gravity: 48, drag: .58, wind: 0 }
@@ -35,13 +37,18 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
       body.trail.push({ x: body.x, y: body.y, time })
       while (body.trail.length > 1 && body.trail[0].time < time - duration) body.trail.shift()
     }
-    const particle = () => ({ x: Math.random() * width, y: Math.random() * height, z: .35 + Math.random() * .65,
-      phase: Math.random() * Math.PI * 2, spin: .3 + Math.random() * .7, colour: national ? (theme.id === 'mashujaa' ? '#b5a991' : theme.id === 'madaraka' ? '#d3c7ad' : '#b8c5be') : theme.colours[Math.floor(Math.random() * theme.colours.length)] })
+    const particle = (_, index = 0) => {
+      const kind = embers ? (index % 5 === 0 ? 'leaf' : index % 3 === 0 ? 'dust' : 'ember') : null
+      const colours = kind === 'leaf' ? ['#80502e', '#a16b3e', '#5d4935'] : kind === 'dust' ? ['#b3b6ac'] : ['#d18c48', '#b7652d', '#e3b478']
+      return { x: Math.random() * width, y: Math.random() * height, z: .35 + Math.random() * .65, kind,
+        phase: Math.random() * Math.PI * 2, spin: .3 + Math.random() * .7,
+        colour: embers ? colours[index % colours.length] : national ? (theme.id === 'mashujaa' ? '#b5a991' : theme.id === 'madaraka' ? '#d3c7ad' : '#b8c5be') : theme.colours[Math.floor(Math.random() * theme.colours.length)] }
+    }
     const resize = () => {
       const rect = canvas.getBoundingClientRect(); width = Math.max(1, rect.width); height = Math.max(1, rect.height)
       const dpr = Math.min(devicePixelRatio || 1, low ? 1.25 : 1.75)
       canvas.width = width * dpr; canvas.height = height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      particles = Array.from({ length: count }, particle); sparks = []; rockets = []; smoke = []; nextRocket = elapsed + .15
+      particles = Array.from({ length: count }, particle); sparks = []; rockets = []; smoke = []; bats = []; nextRocket = elapsed + .15
     }
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize()
     const onScroll = () => { scroll = small ? 0 : Math.min(window.scrollY, height) * .035 }
@@ -70,19 +77,25 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
       ctx.clearRect(0, 0, width, height)
       if (theme.effects.particles) particles.slice(0, Math.ceil(count * density)).forEach(p => {
         const gust = Math.sin(elapsed * .23) * 11 + Math.sin(elapsed * .61 + p.phase) * 5
-        p.y += (snow ? 20 + 32 * p.z : petals ? 22 : national ? (theme.id === 'mashujaa' ? -3 : -6) : embers ? -31 : -15) * p.z * dt
+        p.y += (p.kind === 'leaf' ? 23 : p.kind === 'dust' ? -5 : snow ? 20 + 32 * p.z : petals ? 22 : national ? (theme.id === 'mashujaa' ? -3 : -6) : embers ? -31 : -15) * p.z * dt
         p.x += (gust * (snow ? p.z : .3) + Math.sin(elapsed * .6 + p.phase) * (petals ? 17 : 5)) * dt
         if (p.y > height + 12) p.y = -12
         if (p.y < -12) p.y = height + 12
         if (p.x < -12) p.x = width + 12
         if (p.x > width + 12) p.x = -12
         const twinkle = .7 + .3 * Math.sin(elapsed * (embers ? 3 : 1.8) + p.phase)
-        ctx.globalAlpha = (national ? .5 : snow ? .96 : .85) * p.z * (national ? .85 : twinkle)
+        ctx.globalAlpha = (p.kind === 'dust' ? .32 : embers ? .72 : national ? .5 : snow ? .96 : .85) * p.z * (national ? .85 : twinkle)
         ctx.fillStyle = snow ? '#edf5f3' : p.colour
         const y = (p.y + scroll * p.z + height) % height
         ctx.save(); ctx.translate(p.x, y)
-        const size = (snow ? 4.2 : petals ? 6.5 : national ? 2 : 3.1) * p.z
-        if (petals) {
+        const size = (p.kind === 'leaf' ? 6 : p.kind === 'dust' ? 1.3 : snow ? 4.2 : petals ? 6.5 : national ? 2 : 3.1) * p.z
+        if (p.kind === 'leaf') {
+          ctx.rotate(p.phase + elapsed * .5 * p.spin)
+          ctx.scale(.35 + Math.abs(Math.cos(elapsed * .8 + p.phase)) * .65, 1)
+          ctx.beginPath(); ctx.moveTo(0, -size); ctx.bezierCurveTo(size * .9, -size * .5, size * .8, size * .6, 0, size)
+          ctx.bezierCurveTo(-size * .65, size * .45, -size * .6, -size * .55, 0, -size); ctx.fill()
+          ctx.strokeStyle = '#bda07850'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(0, -size * .7); ctx.lineTo(0, size * 1.35); ctx.stroke()
+        } else if (petals) {
           ctx.rotate(p.phase + elapsed * .35 * p.spin)
           ctx.scale(.3 + Math.abs(Math.cos(elapsed * .8 * p.spin + p.phase)) * .7, 1)
           ctx.beginPath(); ctx.moveTo(-size, 0); ctx.bezierCurveTo(-size, -size, size, -size, size, 0)
@@ -102,6 +115,35 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
         } else {
           ctx.beginPath(); ctx.ellipse(0, 0, embers ? size * .6 : size, embers ? size * 1.8 : size, 0, 0, Math.PI * 2); ctx.fill()
           if (!snow && p.z > .8) { ctx.globalAlpha *= .15; ctx.beginPath(); ctx.arc(0, 0, size * 3.5, 0, Math.PI * 2); ctx.fill() }
+        }
+        ctx.restore()
+      })
+      if (batsEnabled && elapsed > nextFlight) {
+        const reverse = Math.random() > .5
+        const y = height * (.12 + Math.random() * .18)
+        const amount = low ? 1 : 2
+        for (let i = 0; i < amount; i++) bats.push({
+          x0: reverse ? width + 45 : -45, x1: reverse ? -45 : width + 45,
+          y0: y + i * 22, y1: height * (.1 + Math.random() * .24), controlY: height * (.07 + Math.random() * .25),
+          phase: Math.random() * 6, sway: low ? 9 : 15, duration: 10 + Math.random() * 4,
+          start: elapsed + i * .7, size: (low ? 11 : 15) + Math.random() * 5,
+        })
+        nextFlight = elapsed + 23 + Math.random() * 17
+      }
+      bats = bats.filter(bat => elapsed - bat.start < bat.duration)
+      bats.forEach(bat => {
+        const age = elapsed - bat.start
+        if (age < 0) return
+        const p = age / bat.duration, point = sampleBatFlight(bat, p), ahead = sampleBatFlight(bat, Math.min(1, p + .002))
+        const flap = Math.sin(age * (9 + bat.phase * .4) + bat.phase), lift = -3 + flap * 5
+        ctx.save(); ctx.translate(point.x, point.y); ctx.rotate(Math.atan2(ahead.y - point.y, ahead.x - point.x) + Math.PI / 2)
+        ctx.scale(bat.size / 20, bat.size / 20)
+        ctx.globalAlpha = .72; ctx.fillStyle = '#03070c'; ctx.strokeStyle = '#8b9aa02d'; ctx.lineWidth = .55
+        ctx.beginPath(); ctx.ellipse(0, 1, 2.1, 4, 0, 0, Math.PI * 2); ctx.fill()
+        for (const side of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(side, 0); ctx.quadraticCurveTo(side * 9, lift - 5, side * 19, lift - 1)
+          ctx.quadraticCurveTo(side * 13, lift + 1, side * 12, lift + 5)
+          ctx.quadraticCurveTo(side * 7, lift + 1, side * 5, 5); ctx.lineTo(side, 4); ctx.closePath(); ctx.fill(); ctx.stroke()
         }
         ctx.restore()
       })

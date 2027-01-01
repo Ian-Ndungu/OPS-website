@@ -28,3 +28,24 @@ export function sampleCloth(u, time, strength = .5) {
     z: envelope * (Math.cos(phase) * 12 + Math.cos(u * 15.6 - time * 2.1 + .6) * 2.5) * amplitude,
   }
 }
+
+// Mixed frequencies give each candle a bounded, irregular light signal.
+export function candleLight(time, seed) {
+  return .73 + .1 * Math.sin(time * 5.17 + seed) + .065 * Math.sin(time * 11.37 + seed * 2.31)
+    + .035 * Math.sin(time * 17.93 + seed * 1.73)
+}
+
+// One slow, localised distant illumination; never a full-screen flash.
+export function distantLightning(time) {
+  const phase = ((time - 13) % 47 + 47) % 47
+  return phase < 2.4 ? Math.sin(phase / 2.4 * Math.PI) ** 2 * .085 : 0
+}
+
+export function sampleBatFlight(flight, progress) {
+  const p = Math.max(0, Math.min(1, progress)), q = 1 - p
+  return {
+    x: flight.x0 + (flight.x1 - flight.x0) * p,
+    y: q * q * flight.y0 + 2 * q * p * flight.controlY + p * p * flight.y1
+      + Math.sin(p * Math.PI) * Math.sin(p * Math.PI * 6 + flight.phase) * flight.sway,
+  }
+}

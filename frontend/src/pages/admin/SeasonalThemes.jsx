@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { ErrorBox, Field, Spinner } from '../../components/ui'
@@ -10,6 +11,7 @@ export default function SeasonalThemes() {
   return hasRole('super_admin') ? <Manager /> : <ErrorBox message="Seasonal themes are managed by super admins." />
 }
 function Manager() {
+  const reduced = useReducedMotion()
   const [config, setConfig] = useState(null)
   const [saved, setSaved] = useState(null)
   const [selected, setSelected] = useState('new-year')
@@ -43,7 +45,7 @@ function Manager() {
   if (!config) return <section className="space-y-4"><h1 className="text-3xl font-bold">Seasonal themes</h1>{error ? <><ErrorBox message={error} /><button className="btn-ghost" onClick={load}>Retry</button></> : <Spinner />}</section>
   return <section className="space-y-6 pb-16">
     <header><p className="font-mono text-xs tracking-widest text-ops-link">OPS KE / SEASONAL OPERATIONS</p><h1 className="mt-2 text-3xl font-extrabold">Seasonal themes</h1><p className="mt-2 max-w-2xl text-sm text-ops-mute">Limited-time atmosphere. The same OPS KE. Schedules use Africa/Nairobi time; end dates include the entire day.</p></header>
-    <ErrorBox message={error} />{notice && <p role="status" className="tone-ok rounded-xl p-3 text-sm">{notice}</p>}
+    <ErrorBox message={error} />{reduced && <p className="rounded-xl bg-ops-raised p-3 text-sm text-ops-mute">This device has reduced motion enabled. Theme previews show static decorations instead of animation.</p>}{notice && <p role="status" className="tone-ok rounded-xl p-3 text-sm">{notice}</p>}
     <div className="card space-y-4">
       <Field label="Website seasonal mode"><select className="input" value={config.mode} onChange={e => setConfig({ ...config, mode: e.target.value, manual_theme: config.manual_theme || selected })}>
         <option value="auto">Automatic holiday schedules</option><option value="manual">Manual override</option><option value="off">Off — default appearance</option>

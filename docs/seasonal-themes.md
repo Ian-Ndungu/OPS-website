@@ -21,3 +21,7 @@ Preview uses unsaved settings only in the current browser. Uploaded logos/backgr
 ## Deployment
 
 Deploy backend migration `0014` before the frontend. The `seasonal_settings` table stores a single JSON configuration row; absent a row, centralized defaults apply. No existing business tables are altered. No new dependencies or external asset providers are required.
+
+## Event motion
+
+New Year uses rising rockets, expanding rings and trailing gold/silver bursts. Christmas uses layered white snowfall with independent depth and sway. National holidays use drifting flag-coloured ribbons and a waving flag. Halloween combines rising embers and moving fog (including on mobile). Valentine uses rotating rose petals and a drifting ribbon of light. Easter uses golden dust and slowly shifting dawn rays. Ramadan and Eid use twinkling stars, a floating crescent and a swinging lantern. All effects remain subject to individual effect toggles, intensity, visitor opt-out and reduced-motion settings.

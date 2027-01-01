@@ -48,7 +48,7 @@ export default function SeasonalStage({ theme, reduced, preview, offset }) {
   }, [theme.id, theme.effects.welcome, preview])
   const national = ['madaraka', 'mashujaa', 'jamhuri'].includes(theme.id)
   const islamic = ['ramadan', 'eid'].includes(theme.id)
-  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .4 + theme.intensity * .6 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${hero ? 'season-world-hero' : ''}`} aria-hidden="true" data-motion-owned>
+  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .65 + theme.intensity * .35 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${hero ? 'season-world-hero' : ''}`} aria-hidden="true" data-motion-owned>
     {theme.effects.atmosphere && <>
       {theme.background && <img src={theme.background} alt="" className="season-background" decoding="async" />}
       <div className="season-atmosphere" />
@@ -57,7 +57,9 @@ export default function SeasonalStage({ theme, reduced, preview, offset }) {
     {!reduced && <ParticleField theme={theme} fireworks={Boolean(hero)} />}
     {theme.effects.lights && theme.id === 'christmas' && <div className="season-lights">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
     {national && theme.effects.logo && <Flag />}
-    {islamic && theme.effects.lights && <Lantern />}
+    {islamic && theme.effects.lights && <><Lantern /><svg className="season-moon" viewBox="0 0 100 100"><path d="M68 15A38 38 0 1 0 85 72 36 36 0 0 1 68 15Z" fill="none" stroke="currentColor" strokeWidth="1.2"/><path d="m79 23 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/></svg></>}
+    {theme.id === 'easter' && theme.effects.atmosphere && <div className="season-dawn"><i /><i /><i /></div>}
+    {theme.id === 'valentine' && theme.effects.atmosphere && <div className="season-rose-ribbon" />}
   </motion.div>
   return <>
     {hero ? createPortal(effects, hero) : effects}

@@ -22,6 +22,8 @@ import PasswordRecovery from './pages/PasswordRecovery'
 import MemberDashboard from './pages/MemberDashboard'
 import AuditTrail from './pages/admin/AuditTrail'
 import AppLoader from './components/AppLoader'
+import SeasonalProvider from './components/seasonal/SeasonalProvider'
+import SeasonalThemes from './pages/admin/SeasonalThemes'
 import { trackStartup } from './lib/startup'
 
 const loadMotionFeatures = () => trackStartup(() => import('./lib/motionFeatures').then(module => module.default))
@@ -30,7 +32,7 @@ const loadMotionFeatures = () => trackStartup(() => import('./lib/motionFeatures
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider><AppLoader>
+      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider><AppLoader><SeasonalProvider>
         <Routes>
           <Route element={<SiteLayout />}>
             <Route path="/" element={<Home />} />
@@ -56,6 +58,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/announcements/:slug" element={<AnnouncementDetail />} />
           </Route>
           <Route element={<AdminLayout />}>
+            <Route path="/admin/seasonal" element={<SeasonalThemes />} />
             <Route path="/admin/activity" element={<AuditTrail />} />
             <Route path="/admin/mythic-circle" element={<MythicOverview />} />
             <Route path="/admin/mythic-circle/verification" element={<Verification />} />
@@ -71,7 +74,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/announcements" element={<AnnouncementsAdmin />} />
           </Route>
         </Routes>
-      </AppLoader></AuthProvider></LazyMotion></MotionConfig>
+      </SeasonalProvider></AppLoader></AuthProvider></LazyMotion></MotionConfig>
     </BrowserRouter>
   </React.StrictMode>,
 )

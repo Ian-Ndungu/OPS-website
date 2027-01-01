@@ -1,0 +1,47 @@
+/* Seasonal decoration never changes site geometry, core tokens or hit targets. */
+.season-world { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; opacity: var(--season-strength, 1); }
+.season-world-hero { position: absolute; z-index: -1; }
+.season-particles, .season-atmosphere, .season-background, .season-fog { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.season-background { object-fit: cover; opacity: .13; }
+.season-atmosphere { background: radial-gradient(ellipse at 82% 15%, color-mix(in srgb, var(--season-colour) 14%, transparent), transparent 58%), radial-gradient(ellipse at 15% 90%, color-mix(in srgb, var(--season-secondary) 8%, transparent), transparent 55%); animation: season-ambient 16s ease-in-out infinite alternate; }
+.season-fog { inset: 20% -20% -20%; width: 140%; height: 100%; opacity: .22; background: radial-gradient(ellipse at 25% 70%, #92859b44, transparent 45%), radial-gradient(ellipse at 75% 65%, #a45e7138, transparent 40%); animation: season-fog 24s ease-in-out infinite alternate; }
+.season-lights { position: absolute; inset: 0 8% auto; display: flex; justify-content: space-between; border-top: 1px solid #c6b99130; }
+.season-lights i { width: 3px; height: 5px; border-radius: 0 0 3px 3px; background: var(--season-secondary); box-shadow: 0 0 12px 3px #d8b87925; opacity: .55; animation: season-light 5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.7s); }
+.season-lantern { position: absolute; top: 0; right: 8%; height: 180px; width: 68px; color: var(--season-secondary); opacity: .45; transform-origin: top; animation: season-lantern 8s ease-in-out infinite alternate; }
+.season-flag { position: absolute; right: 5%; top: 12%; width: clamp(45px, 8vw, 85px); opacity: .65; transform-origin: left center; animation: season-flag 6s ease-in-out infinite alternate; }
+.season-logo { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; position: relative; }
+.season-logo img { object-fit: contain; max-height: 24px; }
+.season-logo-new-year { animation: season-logo-reveal 850ms cubic-bezier(.2,.7,.2,1) both; filter: drop-shadow(0 0 5px #d9b86e35); }
+.season-logo-christmas::after { content: ''; position: absolute; height: 4px; left: 3px; right: 3px; top: 0; border-radius: 70% 70% 10% 10%; background: linear-gradient(110deg, #e8f3ee, #d8b879); opacity: .9; }
+.season-logo-madaraka, .season-logo-mashujaa, .season-logo-jamhuri { border-radius: 50%; box-shadow: -2px 0 #bd474790, 2px 0 #4a9c7490; }
+.season-crescent { position: absolute; right: -5px; top: -7px; font-size: 15px; color: var(--season-secondary); }
+:root[data-season-atmosphere='true'][data-season='christmas'] .home-arena,
+:root[data-season-atmosphere='true'][data-season='christmas'] .card { box-shadow: inset 0 1px 0 #c7dcdf50, inset 0 7px 12px -12px #e4f5f5, 0 -1px 10px -8px #d8b879; }
+:root[data-season-atmosphere='true'] .btn-primary:hover { box-shadow: 0 0 20px color-mix(in srgb, var(--season-colour) 12%, transparent); }
+.season-controls { position: fixed; z-index: 35; bottom: max(10px, env(safe-area-inset-bottom)); right: 12px; max-width: calc(100vw - 24px); }
+.season-control { border: 1px solid rgb(var(--line)); border-radius: 999px; background: rgb(var(--card) / .96); color: rgb(var(--ink-2)); font: 10px 'Instrument Sans Variable', sans-serif; padding: 10px 13px; min-height: 36px; box-shadow: 0 3px 20px #00000015; }
+.season-welcome { position: fixed; z-index: 40; right: 16px; bottom: 62px; width: min(360px, calc(100vw - 32px)); padding: 20px; border-radius: 18px; border: 1px solid rgb(var(--line)); background: rgb(var(--card) / .98); box-shadow: 0 12px 45px #00000025; border-top: 1px solid color-mix(in srgb, var(--season-colour) 55%, transparent); }
+.season-welcome-brand { display: flex; align-items: center; gap: 9px; color: rgb(var(--mute)); font: 9px monospace; letter-spacing: .12em; text-transform: uppercase; }
+.season-welcome-brand button { margin-left: auto; flex-shrink: 0; width: 32px; height: 32px; font: 22px sans-serif; color: rgb(var(--ink)); }
+.season-welcome p { font-size: 15px; line-height: 1.65; margin-top: 10px; color: rgb(var(--ink)); }
+.season-countdown { display: flex; gap: 12px; align-items: center; justify-content: space-between; font-family: monospace; }
+.season-countdown span { font: 8px monospace; color: rgb(var(--mute)); letter-spacing: .13em; }
+.season-countdown time { font: 17px monospace; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; }
+.season-midnight { position: fixed; bottom: 60px; right: 16px; z-index: 34; border-radius: 12px; background: rgb(var(--card) / .96); padding: 8px 12px; }
+:root[data-season-paused='true'] .season-world *, :root[data-season-paused='true'] .season-world { animation-play-state: paused !important; }
+:root[data-season-motion='off'] .season-world *, :root[data-season-motion='off'] .season-world, :root[data-season-motion='off'] .season-logo { animation: none !important; }
+.season-midnight:empty { display: none; }
+.season-logo-halloween { animation: season-lock 650ms ease-out both; }
+@keyframes season-lock { 0% { transform: translateX(-1px); } 18% { transform: translateX(1px); } 24% { transform: translateX(0); } }
+@keyframes season-arrive { from { opacity: 0; } }
+@keyframes season-ambient { to { transform: translate3d(2%, 1%, 0) scale(1.03); } }
+@keyframes season-fog { to { transform: translate3d(8%, -3%, 0); } }
+@keyframes season-light { to { opacity: .9; } }
+@keyframes season-flag { to { transform: perspective(180px) rotateY(-9deg) skewY(1deg); } }
+@keyframes season-lantern { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes season-logo-reveal { from { opacity: .2; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 640px) { .season-lantern { height: 105px; right: 4%; opacity: .3; } .season-flag { top: 9px; right: 14px; width: 36px; } .season-atmosphere, .season-fog { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .season-world, .season-world *, .season-logo { animation: none !important; } }
+
+.season-logo-new-year circle { stroke: var(--season-colour); }
+:root[data-season-atmosphere='true'][data-season='new-year'] .card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--season-colour) 22%, transparent); }

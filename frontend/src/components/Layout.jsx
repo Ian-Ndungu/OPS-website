@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { api, fmtDate } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { MotionPage } from './Motion'
+import { SeasonalLogo } from './seasonal/SeasonalProvider'
 import { AnimatePresence } from 'motion/react'
 import * as motion from 'motion/react-m'
 
@@ -117,7 +118,7 @@ export function SiteLayout() {
       }}>
         <div className="relative flex items-center justify-between gap-1 rounded-full bg-ops-card/90 py-1.5 pl-2.5 pr-1.5 shadow-lg shadow-black/10 ring-1 ring-ops-line/70 backdrop-blur-xl sm:gap-2 sm:pl-5 sm:pr-2">
           <Link to="/" className="flex min-h-11 shrink-0 items-center gap-1 font-display text-lg font-extrabold tracking-tight text-white sm:gap-2 sm:text-xl">
-            <svg width="22" height="22" className="shrink-0" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="rgb(var(--accent))" strokeWidth="3.4" strokeDasharray="9 3.2" strokeLinecap="round" /></svg>
+            <SeasonalLogo />
             OPSKe
           </Link>
           <nav className="hidden items-center whitespace-nowrap xl:flex" aria-label="Main">
@@ -177,6 +178,7 @@ export const ADMIN_NAV = [
   { to: '/admin/mythic-circle/payouts', label: 'Payouts', roles: ['finance_admin'] },
   { to: '/admin/results', label: 'Tournament Results', roles: ['content_admin', 'results_admin', 'moderator'] },
   { to: '/admin/announcements', label: 'Announcements', roles: ['moderator', 'content_admin', 'finance_admin'] },
+  { to: '/admin/seasonal', label: 'Seasonal themes', roles: ['super_admin'] },
   { to: '/admin/activity', label: 'Audit trail', roles: ['super_admin'] },
 ]
 

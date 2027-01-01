@@ -9,7 +9,7 @@ from ..models.media import PublicImage
 from ..services.common import audit
 
 router = APIRouter()
-PUBLIC_FOLDERS = {"announcements", "match-screenshots", "tournament-posters"}
+PUBLIC_FOLDERS = {"announcements", "match-screenshots", "tournament-posters", "seasonal"}
 MAX_IMAGE = 5 * 1024 * 1024
 
 

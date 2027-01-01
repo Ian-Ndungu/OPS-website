@@ -14,7 +14,7 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
     const snow = theme.id === 'christmas', petals = theme.id === 'valentine'
     const embers = theme.id === 'halloween', national = ['madaraka', 'mashujaa', 'jamhuri'].includes(theme.id)
     const stars = ['ramadan', 'eid'].includes(theme.id)
-    const count = Math.round((national ? (low ? 14 : 30) : (low ? 34 : 78)) * (.35 + theme.intensity * .65))
+    const count = Math.round((national ? (low ? 18 : 36) : (low ? 40 : 88)) * (.35 + theme.intensity * .65))
     let width = 1, height = 1, frame, last = 0, nextRocket = .15, elapsed = 0, poorFrames = 0, density = 1
     let particles = [], sparks = [], rockets = [], smoke = [], scroll = 0, inView = true
     const flightPhysics = { gravity: 190 }
@@ -58,7 +58,7 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
         const index = i % 5 === 0 ? 1 : colourIndex
         sparks.push({ x: rocket.x, y: rocket.y, vx: Math.cos(angle) * radial + rocket.vx * .2,
           vy: Math.sin(angle) * radial, life: lifetime, maxLife: lifetime,
-          size: .65 + (depth + 1) * .45, phase: Math.random() * 6,
+          size: .8 + (depth + 1) * .5, phase: Math.random() * 6,
           colour: theme.colours[index], glow: glows[index], trail: [] })
       }
       smoke.push({ x: rocket.x, y: rocket.y, radius: 10, life: 4, maxLife: 4 })
@@ -77,11 +77,11 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
         if (p.x < -12) p.x = width + 12
         if (p.x > width + 12) p.x = -12
         const twinkle = .7 + .3 * Math.sin(elapsed * (embers ? 3 : 1.8) + p.phase)
-        ctx.globalAlpha = (national ? .35 : snow ? .85 : .72) * p.z * (national ? .85 : twinkle)
+        ctx.globalAlpha = (national ? .5 : snow ? .96 : .85) * p.z * (national ? .85 : twinkle)
         ctx.fillStyle = snow ? '#edf5f3' : p.colour
         const y = (p.y + scroll * p.z + height) % height
         ctx.save(); ctx.translate(p.x, y)
-        const size = (snow ? 3.6 : petals ? 5.8 : national ? 1.5 : 2.8) * p.z
+        const size = (snow ? 4.2 : petals ? 6.5 : national ? 2 : 3.1) * p.z
         if (petals) {
           ctx.rotate(p.phase + elapsed * .35 * p.spin)
           ctx.scale(.3 + Math.abs(Math.cos(elapsed * .8 * p.spin + p.phase)) * .7, 1)
@@ -147,7 +147,7 @@ export default function ParticleField({ theme, fireworks, viewport = false }) {
         ctx.beginPath(); p.trail.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); ctx.lineTo(p.x, p.y); ctx.stroke()
         ctx.fillStyle = age < .16 ? '#fff4df' : p.colour
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (.45 + remaining * .55), 0, Math.PI * 2); ctx.fill()
-        if (age < .8 && p.size > 1) { ctx.globalAlpha = cooling * .16; ctx.drawImage(p.glow, p.x - 5, p.y - 5, 10, 10) }
+        if (age < .8 && p.size > 1) { ctx.globalAlpha = cooling * .22; ctx.drawImage(p.glow, p.x - 5, p.y - 5, 10, 10) }
       })
       ctx.globalAlpha = 1; frame = requestAnimationFrame(draw)
     }

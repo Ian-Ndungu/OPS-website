@@ -49,3 +49,7 @@ Local image licenses, source URLs, dates and display adaptations are documented 
 ## Member entry behaviour
 
 Successful login always opens the homepage at `/`, including when arriving from a protected page. Already authenticated visitors to the login/registration page are also returned to the homepage. The member dashboard remains available from navigation. Registration approval logic is unchanged.
+
+## Visibility tuning across all seasons
+
+Every theme uses a stronger scene opacity and a shared edge-to-centre visibility mask. The centre remains quieter around reading/form areas. Snow, petals, embers, stars and golden dust have clearer particle silhouettes; New Year sparks have brighter cores. Christmas lights and frost, Halloween fog, Easter dawn rays, rose lighting, and Ramadan/Eid crescents and lanterns are more visible. Global lanterns sit below the fixed navigation, with separate mobile positions to avoid the crescent. Existing schedules, intensity settings, individual effect switches and reduced-motion guards are preserved.

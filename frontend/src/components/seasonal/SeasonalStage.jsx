@@ -119,7 +119,7 @@ export default function SeasonalStage({ theme, reduced, preview, offset }) {
   }, [theme.id, theme.effects.welcome, preview])
   const national = ['madaraka', 'mashujaa', 'jamhuri'].includes(theme.id)
   const islamic = ['ramadan', 'eid'].includes(theme.id)
-  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .65 + theme.intensity * .35 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${preview ? 'season-world-preview' : 'season-world-global'}${national ? ` season-nation season-nation-${theme.id}` : ''}`} aria-hidden="true" data-motion-owned>
+  const effects = <motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: .88 + theme.intensity * .12 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .4 }} style={{ '--season-colour': theme.colours[0], '--season-secondary': theme.colours[1] }} className={`season-world ${preview ? 'season-world-preview' : 'season-world-global'}${national ? ` season-nation season-nation-${theme.id}` : ''}`} aria-hidden="true" data-motion-owned>
     {theme.effects.atmosphere && <>
       {theme.background && <img src={theme.background} alt="" className="season-background" decoding="async" />}
       <div className="season-atmosphere" />

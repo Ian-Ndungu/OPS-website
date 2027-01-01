@@ -32,7 +32,7 @@ const loadMotionFeatures = () => trackStartup(() => import('./lib/motionFeatures
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider><AppLoader><SeasonalProvider>
+      <MotionConfig reducedMotion="user"><LazyMotion features={loadMotionFeatures} strict><AuthProvider><SeasonalProvider><AppLoader>
         <Routes>
           <Route element={<SiteLayout />}>
             <Route path="/" element={<Home />} />
@@ -74,7 +74,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/admin/announcements" element={<AnnouncementsAdmin />} />
           </Route>
         </Routes>
-      </SeasonalProvider></AppLoader></AuthProvider></LazyMotion></MotionConfig>
+      </AppLoader></SeasonalProvider></AuthProvider></LazyMotion></MotionConfig>
     </BrowserRouter>
   </React.StrictMode>,
 )

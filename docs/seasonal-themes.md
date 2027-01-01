@@ -74,3 +74,12 @@ All nine other themes now use the same layered photographic approach as Hallowee
 Reduced motion and zero intensity stop animated atmosphere and parallax. Lantern updates use a capped 30 FPS loop that pauses in hidden tabs/offscreen previews. Light mode lowers background opacity and protects hero text with a pale surface. Private previews remain confined to their existing frame. Hero CSS variable cleanup is ownership-guarded so an exiting scene cannot clear the next scene’s background.
 
 Validation: production frontend build, all 19 frontend tests, all nine private scene previews, mobile homepage at 390px and Halloween at 319px, a light-mode inner page, zero-intensity static preview and admin atmosphere-off preview. These changes have not been deployed.
+
+
+## Seasonal loaders
+
+The initial deployment loader and compact OPS emblem loaders now share the active server-selected holiday. SeasonalProvider wraps AppLoader and exposes eligible settings before the global stage is ready. The global stage still waits until the initial loader has exited. Seasonal settings, art and the optional particle chunk never join startup tracking or delay application readiness. If settings are slow/unavailable, the normal OPS loader remains usable; there is no cached holiday that could outlive an admin override.
+
+The initial loader reuses each holiday’s local scene, optional uploaded background, existing snow/fireworks/petals/dust engine, and matching radar/progress accents. Halloween adds corner pumpkins and fog, Ramadan/Eid a brass lantern, Christmas warm lights, and Kenyan holidays the proper flag artwork with a static fold-light treatment. Compact loaders retain their small footprint, adding matching emblem colour and a restrained metallic trim; existing uploaded seasonal logos are respected. No division labels, new grids, authentication changes or production timing delays were introduced.
+
+Reduced motion and zero intensity stop loader motion, including compact emblem trim. Hidden-tab CSS animations pause, and the shared canvas renderer pauses independently. Dark/light appearance remains controlled by website theme tokens. Local slow-health testing was isolated to `/tmp/ops-loader-preview.py`; no simulated delays were added to production code. Verified desktop Halloween, mobile Christmas, light-mode Eid, readiness exit, zero-intensity static initial loader, and a themed compact loader on internal navigation without a fullscreen loader. Frontend build and all 19 tests pass.

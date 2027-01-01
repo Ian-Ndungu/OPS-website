@@ -5,19 +5,16 @@ import { useMotionValue, useSpring } from 'motion/react'
 import * as motion from 'motion/react-m'
 import { candleLight } from '../../lib/seasonalPhysics.js'
 import './holiday-environment.css'
+import { seasonalScene } from './scenes'
 
 const base = '/seasonal/cinematic/'
-const scenes = {
-  'new-year': 'new-year', christmas: 'christmas', valentine: 'valentine', easter: 'easter',
-  ramadan: 'ramadan', eid: 'eid', madaraka: 'madaraka', jamhuri: 'jamhuri',
-}
 let heroOwner
 
 // Visual layer only: activation, permissions and effect switches remain in SeasonalProvider.
 export default function HolidayEnvironment({ theme, reduced, preview }) {
   const ref = useRef(null)
   const { pathname } = useLocation()
-  const image = theme.background || (theme.id === 'mashujaa' ? '/seasonal/aberdare-forest.jpg' : `${base}${scenes[theme.id]}.webp`)
+  const image = seasonalScene(theme)
   const lanterns = ['ramadan', 'eid'].includes(theme.id)
   const targetX = useMotionValue(0), targetY = useMotionValue(0)
   const x = useSpring(targetX, { stiffness: 32, damping: 23, mass: 1.2 })

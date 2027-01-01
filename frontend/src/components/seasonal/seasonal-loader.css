@@ -1,0 +1,54 @@
+.deployment-loader[data-loader-season] { isolation: isolate; }
+.loader-season-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.loader-season-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; opacity: .58; }
+.loader-season-grade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(var(--bg) / .78), rgb(var(--bg) / .35) 65%), linear-gradient(0deg, rgb(var(--bg) / .9), transparent 40%, rgb(var(--bg) / .2)); }
+.loader-season-haze { position: absolute; inset: 45% -15% -15%; background: radial-gradient(ellipse at 18% 70%, color-mix(in srgb, var(--loader-season) 16%, transparent), transparent 55%), radial-gradient(ellipse at 80% 80%, color-mix(in srgb, var(--loader-season-secondary) 12%, transparent), transparent 55%); opacity: .6; }
+.loader-season-scene .season-particles { opacity: .65; mask-image: radial-gradient(ellipse, #0003 15%, #000 70%); }
+.deployment-loader[data-loader-season] :is(.radar-segment,.deployment-contours svg) { stroke: var(--loader-season); }
+.deployment-loader[data-loader-season] .radar-sweep { stroke: var(--loader-season-secondary); }
+.deployment-loader[data-loader-season] .deployment-progress span { background: var(--loader-season); box-shadow: 4px 0 9px color-mix(in srgb, var(--loader-season) 30%, transparent); }
+.deployment-loader[data-loader-season] .deployment-core::before { background: radial-gradient(circle,color-mix(in srgb, var(--loader-season) 15%, transparent),transparent 70%); }
+.deployment-loader[data-loader-season] .deployment-contours { opacity: .07; }
+.deployment-loader[data-loader-season] .deployment-beam { background: linear-gradient(90deg,transparent,var(--loader-season-secondary),transparent); }
+.deployment-season-label { font: 9px/1.6 'Courier New',monospace; letter-spacing: .2em; color: rgb(var(--ink-2)); margin-bottom: 12px; text-transform: uppercase; }
+.ops-emblem[data-loader-season] { position: relative; color: var(--loader-season); }
+.ops-emblem-image { width: 72px; height: 72px; object-fit: contain; }
+.ops-emblem-compact .ops-emblem-image { width: 28px; height: 28px; }
+.ops-emblem-season-trim { position: absolute; inset: -8px; border: 1px solid color-mix(in srgb,var(--loader-season-secondary) 48%,transparent); border-radius: 50%; pointer-events: none; mask-image: conic-gradient(#000 0 20%,transparent 20% 42%,#000 42% 62%,transparent 62%); }
+.ops-emblem:not(.ops-emblem-compact) .ops-emblem-season-trim { inset: -8px calc(50% - 44px) auto; height: 88px; }
+.ops-emblem[data-loader-season='christmas'] .ops-emblem-season-trim { border-top-width: 3px; box-shadow: 0 -3px 9px #d2e0df33; }
+.ops-emblem[data-loader-season='halloween'] { filter: drop-shadow(0 0 6px color-mix(in srgb,var(--loader-season) 25%,transparent)); }
+.loader-season-flag { position: absolute; right: 4%; top: 10%; width: clamp(85px,15vw,190px); filter: drop-shadow(0 6px 8px #0008); transform: rotate(-4deg); }
+.loader-season-flag img { width: 100%; height: auto; }
+.loader-season-flag::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(100deg,#0000 0%,#0004 17%,#ffffff14 27%,#0000 40%); mix-blend-mode: multiply; }
+.loader-season-lantern { position: absolute; right: 3%; top: 11%; width: clamp(72px,10vw,135px); }
+.loader-season-lantern img { width: 100%; filter: drop-shadow(0 0 17px #bd8a3d50); }
+.loader-season-pumpkin { position: absolute; object-fit: contain; }
+.loader-season-pumpkin-a { width: clamp(115px,20vw,230px); bottom: 7%; left: -1%; }
+.loader-season-pumpkin-b { width: clamp(66px,11vw,126px); bottom: 8%; right: 1%; }
+.loader-season-fog { position: absolute; inset: 58% -20% -8%; background: url('/seasonal/halloween/ground-fog.webp') center / cover; opacity: .22; }
+.loader-season-lights { position: absolute; inset: 70px 5% auto; display: flex; justify-content: space-around; height: 12px; border-top: 1px solid #bca77744; }
+.loader-season-lights i { width: 3px; height: 7px; border-radius: 0 0 50% 50%; background: #e6c695; box-shadow: 0 1px 8px #d2a059a0; }
+:root[data-theme='light'] .loader-season-backdrop { opacity: .23; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .loader-season-backdrop { opacity: .23; } }
+@keyframes loader-season-drift { to { transform: translate3d(6%, -2%, 0); opacity: .4; } }
+@keyframes loader-season-metal { to { transform: rotate(80deg); } }
+@keyframes loader-season-candle { 0%,100% { opacity: .83; } 23% { opacity: .95; } 47% { opacity: .77; } 72% { opacity: .9; } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-loader-motion='on'] .loader-season-haze, [data-loader-motion='on'] .loader-season-fog { animation: loader-season-drift 28s ease-in-out infinite alternate; }
+  [data-loader-motion='on'] .loader-season-lantern img { animation: loader-season-candle 4.7s ease-in-out infinite; }
+  [data-loader-motion='on'] .loader-season-pumpkin-a { animation: loader-season-candle 3.7s ease-in-out infinite; }
+  [data-loader-motion='on'] .loader-season-pumpkin-b { animation: loader-season-candle 5.3s -1.7s ease-in-out infinite; }
+  [data-loader-motion='on'] .loader-season-lights i { animation: loader-season-candle calc(3s + var(--i) * .23s) ease-in-out infinite; animation-delay: calc(var(--i) * -.43s); }
+  .ops-emblem[data-loader-motion='on'] .ops-emblem-season-trim { animation: loader-season-metal 9s ease-in-out infinite alternate; }
+}
+.deployment-loader[data-loader-motion='off'] *, .ops-emblem[data-loader-motion='off'], .ops-emblem[data-loader-motion='off'] * { animation: none !important; }
+:root[data-season-paused='true'] :is(.deployment-loader *,.ops-emblem-season-trim) { animation-play-state: paused !important; }
+@media (max-width:640px) {
+  .loader-season-backdrop { object-position: 75% center; opacity: .45; }
+  .loader-season-flag { top: 12%; right: 4%; width: 82px; opacity: .8; }
+  .loader-season-lantern { top: 10%; right: 0; width: 65px; }
+  .loader-season-pumpkin-a { width: 112px; bottom: 8%; left: -20px; }
+  .loader-season-pumpkin-b { width: 62px; bottom: 9%; right: -9px; }
+  .loader-season-lights { top: 65px; }
+}

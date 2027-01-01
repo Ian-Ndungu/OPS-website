@@ -54,7 +54,8 @@ export default function SeasonalProvider({ children }) {
   }, [])
   useEffect(() => { if (!pathname.startsWith('/admin/seasonal')) setPreview(null) }, [pathname])
   const theme = preview || active
-  const visible = ready && theme && (!!user || !disabled || preview)
+  const loaderTheme = theme && (!!user || !disabled || preview) ? theme : null
+  const visible = Boolean(ready && loaderTheme)
   useEffect(() => {
     const root = document.documentElement
     if (visible) {
@@ -69,7 +70,7 @@ export default function SeasonalProvider({ children }) {
     return () => { delete root.dataset.season; delete root.dataset.seasonAtmosphere; delete root.dataset.seasonMotion; root.style.removeProperty('--season-strength'); root.style.removeProperty('--season-colour'); root.style.removeProperty('--season-secondary'); root.style.removeProperty('--season-tertiary') }
   }, [visible, theme, reduced])
   const toggle = () => setDisabled(current => { storage('localStorage', 'ops-seasonal-disabled', current ? '0' : '1'); return !current })
-  const value = useMemo(() => ({ theme: visible ? theme : null, preview, setPreview, refresh }), [visible, theme, preview, refresh])
+  const value = useMemo(() => ({ theme: visible ? theme : null, loaderTheme, preview, setPreview, refresh }), [visible, theme, loaderTheme, preview, refresh])
   return <Context.Provider value={value}>{children}
     <AnimatePresence>{visible && <SeasonalBoundary key={theme.id + Boolean(preview)}><Suspense fallback={null}><Stage theme={theme} reduced={reduced} preview={Boolean(preview)} offset={offset} /></Suspense></SeasonalBoundary>}</AnimatePresence>
     {ready && theme && (preview || !user || theme.id === 'mashujaa') && <div className="season-controls" data-motion-owned>
